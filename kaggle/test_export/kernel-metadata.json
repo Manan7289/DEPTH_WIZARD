@@ -10,6 +10,7 @@
  "dataset_sources": [],
  "competition_sources": [],
  "kernel_sources": [
+  "manangarg7/depthwizard-gamus-prep",
   "manangarg7/depthwizard-naip-prep",
   "manangarg7/depthwizard-naip-urban",
   "manangarg7/depthwizard-world-prep",

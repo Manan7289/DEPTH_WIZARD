@@ -41,14 +41,16 @@ All on data the model never trained on or was selected on. Source files: `docs/d
 | `v3a-base` | 3.76 | 1.68 | −0.38 | 0.864 |
 | `v5-small` | 3.95 | 1.77 | −0.25 | 0.848 |
 | `v3a-small` | 4.06 | 1.89 | −0.31 | 0.838 |
+| `v8-base` | 3.78 | 1.71 | +0.17 | 0.862 |
+| `v8-small` | 4.00 | 1.83 | +0.15 | 0.846 |
 | predict 0 m | 8.62 | 4.43 | | |
 
-**By true height** (`v3a-base`, GAMUS test, metres):
+**By true height** (GAMUS test, MAE / bias in metres):
 
 | Band | 0–2 | 2–5 | 5–10 | 10–20 | 20–40 | > 40 |
 |---|---|---|---|---|---|---|
-| MAE | 0.54 | 2.25 | 2.17 | 4.19 | 5.96 | 23.99 |
-| Bias | +0.32 | +0.07 | −0.69 | −2.16 | −4.73 | −22.36 |
+| `v3a-base` | 0.54 / +0.32 | 2.25 / +0.07 | 2.17 / −0.69 | 4.19 / −2.16 | 5.96 / −4.73 | 23.99 / −22.36 |
+| `v8-base` | 0.73 / +0.54 | 2.47 / +0.82 | 2.11 / +0.02 | 3.84 / −0.68 | 4.68 / −2.95 | 22.55 / −20.87 |
 
 **Held-out regions outside GAMUS** (RMSE / MAE / corr, metres). The two model generations were scored on
 different builds of these test sets, so compare rows within one generation only:
@@ -69,14 +71,21 @@ in `docs/data/heldout_dec2026.json`). Every model here is scored on the same til
 | Model | US downtowns (220) | New Zealand cities (357) | US rural/forest (267) | France + Switzerland (140) |
 |---|---|---|---|---|
 | `v3a-base` | 8.14 / 4.01 | 7.53 / 2.96 | 2.50 / 1.01 | 5.18 / 2.57 |
-| `v5-small` | 8.66 / 3.99 | 8.06 / 3.13 | 2.66 / 1.08 | 4.47 / 2.09 * |
+| `v5-small` | 8.66 / 3.99 | 8.06 / 3.13 | 2.66 / 1.08 | 4.47 / 2.09 \* |
+| `v8-base` | 7.64 / 3.62 | 6.94 † / 2.47 | 2.69 / 1.08 | 4.38 † / 2.04 |
+| `v8-small` | 8.27 / 3.93 | 7.59 † / 2.69 | 2.91 / 1.18 | 4.65 † / 2.22 |
 
-Downtown test cities are Dallas and Charlotte; no model trained on them or on New Zealand. On the 217 rural tiles
-whose LiDAR `v3a-base` never trained on, it scores 2.43 / 0.97. \* `v5-small` trained on an older France +
-Switzerland build with a different split, so this score may include tiles it trained on.
+Downtown test cities are Dallas and Charlotte, held out by city for every model; this is the fairest column for
+new cities. On the 217 rural tiles whose LiDAR `v3a-base` never trained on: `v3a-base` 2.43 / 0.97, `v8-base`
+2.72 / 1.08, `v8-small` 2.95 / 1.18. \* `v5-small` trained on an older France + Switzerland build with a
+different split, so this score may include tiles it trained on. † v8 trained on other blocks of the same New
+Zealand cities and of France + Switzerland; `v3a-base` never saw either country, so part of v8's gain there is
+in-domain data rather than better generalisation.
 
-Both models put tall buildings far too low. Above 40 m, `v3a-base` is on average 18.6 m low in the downtowns and
-33.1 m low in New Zealand (MAE 22.4 m and 33.4 m); below 5 m the errors are about 1–3 m.
+Every model puts tall buildings too low. Above 40 m in the downtowns, `v3a-base` is on average 18.6 m low
+(MAE 22.4 m) and `v8-base` 11.6 m low (MAE 19.6 m); between 20 and 40 m, 9.5 m and 6.7 m low. v8's tall-pixel
+weighting pays for this lower down: on rural tiles its 5–10 m and 10–20 m features come out 3.2 m and 1.8 m too
+high, against 2.2 m and −0.1 m for `v3a-base`.
 
 **Full pipeline vs USGS 3DEP LiDAR**, 8 US sites outside every training set, absolute DSM RMSE in metres:
 

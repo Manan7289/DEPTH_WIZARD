@@ -124,6 +124,130 @@
    },
    "n_tiles": 220,
    "seconds": 233
+  },
+  "v8-base": {
+   "all": {
+    "rmse": 7.643,
+    "mae": 3.617,
+    "bias": -0.666,
+    "n_px": 57670773
+   },
+   "by_height": {
+    "0-2m": {
+     "rmse": 4.231,
+     "mae": 1.489,
+     "bias": 1.263,
+     "n_px": 21587901
+    },
+    "2-5m": {
+     "rmse": 5.243,
+     "mae": 2.858,
+     "bias": 0.801,
+     "n_px": 6899829
+    },
+    "5-10m": {
+     "rmse": 5.227,
+     "mae": 3.052,
+     "bias": -0.176,
+     "n_px": 10965388
+    },
+    "10-20m": {
+     "rmse": 6.521,
+     "mae": 4.352,
+     "bias": -1.87,
+     "n_px": 12279560
+    },
+    "20-40m": {
+     "rmse": 13.319,
+     "mae": 9.519,
+     "bias": -6.695,
+     "n_px": 4612432
+    },
+    "40-infm": {
+     "rmse": 29.486,
+     "mae": 19.554,
+     "bias": -11.622,
+     "n_px": 1325663
+    }
+   },
+   "by_group": {
+    "charlotte": {
+     "rmse": 7.076,
+     "mae": 3.762,
+     "bias": -1.153,
+     "n_px": 28835840
+    },
+    "dallas": {
+     "rmse": 8.17,
+     "mae": 3.472,
+     "bias": -0.179,
+     "n_px": 28834933
+    }
+   },
+   "n_tiles": 220,
+   "seconds": 667
+  },
+  "v8-small": {
+   "all": {
+    "rmse": 8.266,
+    "mae": 3.925,
+    "bias": -0.713,
+    "n_px": 57670773
+   },
+   "by_height": {
+    "0-2m": {
+     "rmse": 4.848,
+     "mae": 1.643,
+     "bias": 1.427,
+     "n_px": 21587901
+    },
+    "2-5m": {
+     "rmse": 5.939,
+     "mae": 3.014,
+     "bias": 0.996,
+     "n_px": 6899829
+    },
+    "5-10m": {
+     "rmse": 5.749,
+     "mae": 3.274,
+     "bias": -0.061,
+     "n_px": 10965388
+    },
+    "10-20m": {
+     "rmse": 6.907,
+     "mae": 4.786,
+     "bias": -2.098,
+     "n_px": 12279560
+    },
+    "20-40m": {
+     "rmse": 13.965,
+     "mae": 10.296,
+     "bias": -7.275,
+     "n_px": 4612432
+    },
+    "40-infm": {
+     "rmse": 31.82,
+     "mae": 21.065,
+     "bias": -14.179,
+     "n_px": 1325663
+    }
+   },
+   "by_group": {
+    "charlotte": {
+     "rmse": 7.276,
+     "mae": 3.959,
+     "bias": -1.341,
+     "n_px": 28835840
+    },
+    "dallas": {
+     "rmse": 9.15,
+     "mae": 3.891,
+     "bias": -0.085,
+     "n_px": 28834933
+    }
+   },
+   "n_tiles": 220,
+   "seconds": 270
   }
  },
  "linz": {
@@ -262,6 +386,142 @@
    },
    "n_tiles": 357,
    "seconds": 394
+  },
+  "v8-base": {
+   "all": {
+    "rmse": 6.939,
+    "mae": 2.468,
+    "bias": -0.048,
+    "n_px": 93585408
+   },
+   "by_height": {
+    "0-2m": {
+     "rmse": 3.126,
+     "mae": 0.862,
+     "bias": 0.731,
+     "n_px": 53292323
+    },
+    "2-5m": {
+     "rmse": 4.583,
+     "mae": 2.36,
+     "bias": 0.862,
+     "n_px": 10471125
+    },
+    "5-10m": {
+     "rmse": 5.216,
+     "mae": 3.027,
+     "bias": 0.674,
+     "n_px": 11443709
+    },
+    "10-20m": {
+     "rmse": 6.649,
+     "mae": 4.157,
+     "bias": 0.079,
+     "n_px": 10197181
+    },
+    "20-40m": {
+     "rmse": 7.635,
+     "mae": 5.512,
+     "bias": -2.516,
+     "n_px": 6423664
+    },
+    "40-infm": {
+     "rmse": 38.675,
+     "mae": 27.241,
+     "bias": -25.528,
+     "n_px": 1757406
+    }
+   },
+   "by_group": {
+    "AKL": {
+     "rmse": 8.471,
+     "mae": 2.983,
+     "bias": -0.316,
+     "n_px": 57933824
+    },
+    "CHC": {
+     "rmse": 1.709,
+     "mae": 0.805,
+     "bias": -0.184,
+     "n_px": 7340032
+    },
+    "WLG": {
+     "rmse": 3.398,
+     "mae": 1.844,
+     "bias": 0.534,
+     "n_px": 28311552
+    }
+   },
+   "n_tiles": 357,
+   "seconds": 1009
+  },
+  "v8-small": {
+   "all": {
+    "rmse": 7.585,
+    "mae": 2.691,
+    "bias": -0.197,
+    "n_px": 93585408
+   },
+   "by_height": {
+    "0-2m": {
+     "rmse": 3.13,
+     "mae": 0.903,
+     "bias": 0.761,
+     "n_px": 53292323
+    },
+    "2-5m": {
+     "rmse": 4.676,
+     "mae": 2.572,
+     "bias": 0.795,
+     "n_px": 10471125
+    },
+    "5-10m": {
+     "rmse": 5.361,
+     "mae": 3.367,
+     "bias": 0.647,
+     "n_px": 11443709
+    },
+    "10-20m": {
+     "rmse": 6.761,
+     "mae": 4.459,
+     "bias": -0.19,
+     "n_px": 10197181
+    },
+    "20-40m": {
+     "rmse": 8.108,
+     "mae": 6.045,
+     "bias": -3.265,
+     "n_px": 6423664
+    },
+    "40-infm": {
+     "rmse": 44.09,
+     "mae": 30.719,
+     "bias": -29.465,
+     "n_px": 1757406
+    }
+   },
+   "by_group": {
+    "AKL": {
+     "rmse": 9.264,
+     "mae": 3.244,
+     "bias": -0.508,
+     "n_px": 57933824
+    },
+    "CHC": {
+     "rmse": 1.812,
+     "mae": 0.879,
+     "bias": -0.291,
+     "n_px": 7340032
+    },
+    "WLG": {
+     "rmse": 3.702,
+     "mae": 2.03,
+     "bias": 0.464,
+     "n_px": 28311552
+    }
+   },
+   "n_tiles": 357,
+   "seconds": 450
   }
  },
  "naip": {
@@ -376,6 +636,118 @@
    },
    "n_tiles": 267,
    "seconds": 298
+  },
+  "v8-base": {
+   "all": {
+    "rmse": 2.69,
+    "mae": 1.082,
+    "bias": 0.38,
+    "n_px": 69985997
+   },
+   "by_height": {
+    "0-2m": {
+     "rmse": 1.244,
+     "mae": 0.295,
+     "bias": 0.183,
+     "n_px": 53371486
+    },
+    "2-5m": {
+     "rmse": 3.674,
+     "mae": 2.2,
+     "bias": 0.575,
+     "n_px": 6675090
+    },
+    "5-10m": {
+     "rmse": 6.576,
+     "mae": 5.557,
+     "bias": 3.167,
+     "n_px": 4299094
+    },
+    "10-20m": {
+     "rmse": 5.613,
+     "mae": 4.493,
+     "bias": 1.845,
+     "n_px": 2861180
+    },
+    "20-40m": {
+     "rmse": 4.401,
+     "mae": 3.044,
+     "bias": -2.11,
+     "n_px": 2778041
+    },
+    "40-infm": {
+     "rmse": 57.818,
+     "mae": 49.384,
+     "bias": -49.384,
+     "n_px": 1106
+    }
+   },
+   "by_group": {
+    "all": {
+     "rmse": 2.69,
+     "mae": 1.082,
+     "bias": 0.38,
+     "n_px": 69985997
+    }
+   },
+   "n_tiles": 267,
+   "seconds": 812
+  },
+  "v8-small": {
+   "all": {
+    "rmse": 2.906,
+    "mae": 1.183,
+    "bias": 0.393,
+    "n_px": 69985997
+   },
+   "by_height": {
+    "0-2m": {
+     "rmse": 1.291,
+     "mae": 0.32,
+     "bias": 0.204,
+     "n_px": 53371486
+    },
+    "2-5m": {
+     "rmse": 4.008,
+     "mae": 2.408,
+     "bias": 0.684,
+     "n_px": 6675090
+    },
+    "5-10m": {
+     "rmse": 7.15,
+     "mae": 5.964,
+     "bias": 3.662,
+     "n_px": 4299094
+    },
+    "10-20m": {
+     "rmse": 5.854,
+     "mae": 4.688,
+     "bias": 1.914,
+     "n_px": 2861180
+    },
+    "20-40m": {
+     "rmse": 5.14,
+     "mae": 3.797,
+     "bias": -3.269,
+     "n_px": 2778041
+    },
+    "40-infm": {
+     "rmse": 57.404,
+     "mae": 49.421,
+     "bias": -49.421,
+     "n_px": 1106
+    }
+   },
+   "by_group": {
+    "all": {
+     "rmse": 2.906,
+     "mae": 1.183,
+     "bias": 0.393,
+     "n_px": 69985997
+    }
+   },
+   "n_tiles": 267,
+   "seconds": 338
   }
  },
  "world": {
@@ -490,6 +862,118 @@
    },
    "n_tiles": 140,
    "seconds": 153
+  },
+  "v8-base": {
+   "all": {
+    "rmse": 4.384,
+    "mae": 2.044,
+    "bias": 0.204,
+    "n_px": 36700160
+   },
+   "by_height": {
+    "0-2m": {
+     "rmse": 2.901,
+     "mae": 0.805,
+     "bias": 0.657,
+     "n_px": 23436796
+    },
+    "2-5m": {
+     "rmse": 4.633,
+     "mae": 2.964,
+     "bias": 1.133,
+     "n_px": 2596267
+    },
+    "5-10m": {
+     "rmse": 5.258,
+     "mae": 3.954,
+     "bias": 1.242,
+     "n_px": 2719790
+    },
+    "10-20m": {
+     "rmse": 5.029,
+     "mae": 3.91,
+     "bias": 0.433,
+     "n_px": 4682307
+    },
+    "20-40m": {
+     "rmse": 7.736,
+     "mae": 5.607,
+     "bias": -4.631,
+     "n_px": 3224706
+    },
+    "40-infm": {
+     "rmse": 40.409,
+     "mae": 33.138,
+     "bias": -33.138,
+     "n_px": 40294
+    }
+   },
+   "by_group": {
+    "all": {
+     "rmse": 4.384,
+     "mae": 2.044,
+     "bias": 0.204,
+     "n_px": 36700160
+    }
+   },
+   "n_tiles": 140,
+   "seconds": 499
+  },
+  "v8-small": {
+   "all": {
+    "rmse": 4.649,
+    "mae": 2.221,
+    "bias": 0.302,
+    "n_px": 36700160
+   },
+   "by_height": {
+    "0-2m": {
+     "rmse": 3.099,
+     "mae": 0.887,
+     "bias": 0.737,
+     "n_px": 23436796
+    },
+    "2-5m": {
+     "rmse": 5.034,
+     "mae": 3.294,
+     "bias": 1.399,
+     "n_px": 2596267
+    },
+    "5-10m": {
+     "rmse": 5.765,
+     "mae": 4.397,
+     "bias": 1.54,
+     "n_px": 2719790
+    },
+    "10-20m": {
+     "rmse": 5.418,
+     "mae": 4.274,
+     "bias": 0.613,
+     "n_px": 4682307
+    },
+    "20-40m": {
+     "rmse": 8.012,
+     "mae": 5.84,
+     "bias": -4.812,
+     "n_px": 3224706
+    },
+    "40-infm": {
+     "rmse": 40.894,
+     "mae": 33.7,
+     "bias": -33.7,
+     "n_px": 40294
+    }
+   },
+   "by_group": {
+    "all": {
+     "rmse": 4.649,
+     "mae": 2.221,
+     "bias": 0.302,
+     "n_px": 36700160
+    }
+   },
+   "n_tiles": 140,
+   "seconds": 180
   }
  },
  "naip_unseen_by_v3a": {
@@ -548,7 +1032,119 @@
    },
    "n_tiles": 217,
    "seconds": 652
+  },
+  "v8-base": {
+   "all": {
+    "rmse": 2.718,
+    "mae": 1.082,
+    "bias": 0.501,
+    "n_px": 56882615
+   },
+   "by_height": {
+    "0-2m": {
+     "rmse": 1.265,
+     "mae": 0.316,
+     "bias": 0.208,
+     "n_px": 44255093
+    },
+    "2-5m": {
+     "rmse": 3.699,
+     "mae": 2.21,
+     "bias": 0.628,
+     "n_px": 6026041
+    },
+    "5-10m": {
+     "rmse": 6.653,
+     "mae": 5.66,
+     "bias": 3.297,
+     "n_px": 4004213
+    },
+    "10-20m": {
+     "rmse": 5.926,
+     "mae": 4.804,
+     "bias": 1.858,
+     "n_px": 2032348
+    },
+    "20-40m": {
+     "rmse": 5.114,
+     "mae": 3.175,
+     "bias": -2.557,
+     "n_px": 564021
+    },
+    "40-infm": {
+     "rmse": 63.481,
+     "mae": 57.069,
+     "bias": -57.069,
+     "n_px": 899
+    }
+   },
+   "by_group": {
+    "all": {
+     "rmse": 2.718,
+     "mae": 1.082,
+     "bias": 0.501,
+     "n_px": 56882615
+    }
+   },
+   "n_tiles": 217,
+   "seconds": 690
+  },
+  "v8-small": {
+   "all": {
+    "rmse": 2.949,
+    "mae": 1.184,
+    "bias": 0.568,
+    "n_px": 56882615
+   },
+   "by_height": {
+    "0-2m": {
+     "rmse": 1.328,
+     "mae": 0.344,
+     "bias": 0.233,
+     "n_px": 44255093
+    },
+    "2-5m": {
+     "rmse": 4.061,
+     "mae": 2.428,
+     "bias": 0.754,
+     "n_px": 6026041
+    },
+    "5-10m": {
+     "rmse": 7.263,
+     "mae": 6.091,
+     "bias": 3.836,
+     "n_px": 4004213
+    },
+    "10-20m": {
+     "rmse": 6.352,
+     "mae": 5.203,
+     "bias": 2.184,
+     "n_px": 2032348
+    },
+    "20-40m": {
+     "rmse": 6.036,
+     "mae": 4.358,
+     "bias": -4.104,
+     "n_px": 564021
+    },
+    "40-infm": {
+     "rmse": 62.874,
+     "mae": 56.534,
+     "bias": -56.534,
+     "n_px": 899
+    }
+   },
+   "by_group": {
+    "all": {
+     "rmse": 2.949,
+     "mae": 1.184,
+     "bias": 0.568,
+     "n_px": 56882615
+    }
+   },
+   "n_tiles": 217,
+   "seconds": 256
   }
  },
- "notes": "Test splits of the December 2026 Kaggle builds, exported by kaggle/test_export and scored with bench/eval_heldout.py (one view per tile). naip: 50 of 267 tiles come from LiDAR tiles in v3a-base's training set; naip_unseen_by_v3a drops them. world: v5-small trained on an older build with a different split, so its world score may include tiles it trained on."
+ "notes": "Test splits of the December 2026 Kaggle builds, exported by kaggle/test_export and scored with bench/eval_heldout.py (one view per tile). naip: 50 of 267 tiles come from LiDAR tiles in v3a-base's training set; naip_unseen_by_v3a drops them. world: v5-small trained on an older build with a different split, so its world score may include tiles it trained on. v8-base and v8-small trained on the train splits of these same builds: their linz and world scores are on held-out blocks of regions they saw, while v3a-base never trained on New Zealand or Europe. urban is held out by city for every model."
 }
