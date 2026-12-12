@@ -27,6 +27,26 @@ STD = np.array([0.229, 0.224, 0.225], np.float32)[:, None, None]
 CONFIGS = Path(__file__).parent / "configs"
 
 
+# DINOv2 attention weights were renamed in newer transformers releases (Kaggle's image writes the new names; older
+# installs expect the old ones). Checkpoints from either side load on either side.
+_ATTN_RENAMES = (("attention.attention.query.", "attention.q_proj."), ("attention.attention.key.", "attention.k_proj."),
+                 ("attention.attention.value.", "attention.v_proj."), ("attention.output.dense.", "attention.o_proj."))
+
+
+def _match_keys(sd: dict, expected: set) -> dict:
+    """Rename state-dict keys between the two transformers naming schemes, towards the names ``expected`` uses."""
+    out = {}
+    for k, v in sd.items():
+        if k not in expected:
+            for a, b in _ATTN_RENAMES:
+                hit = next((k.replace(o, n) for o, n in ((a, b), (b, a)) if o in k and k.replace(o, n) in expected), None)
+                if hit:
+                    k = hit
+                    break
+        out[k] = v
+    return out
+
+
 def _load_torch_net(path: Path, device: str, default_variant: str = "Small"):
     import torch
     from transformers import AutoConfig, AutoModelForDepthEstimation
@@ -41,7 +61,7 @@ def _load_torch_net(path: Path, device: str, default_variant: str = "Small"):
     # architecture config ships with the package, so no network access is needed at inference time
     cfg = AutoConfig.from_pretrained(CONFIGS / meta["variant"])
     net = AutoModelForDepthEstimation.from_config(cfg)
-    net.load_state_dict({k: v.float() for k, v in sd.items()})
+    net.load_state_dict(_match_keys({k: v.float() for k, v in sd.items()}, set(net.state_dict())))
     return net.to(device).eval(), meta
 
 

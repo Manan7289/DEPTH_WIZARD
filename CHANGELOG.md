@@ -41,6 +41,10 @@
 - The unused 4-channel / binned-height architecture, the broken `/reprocess` route, and scratch folders.
 
 ### Fixed
+- Checkpoints trained on Kaggle's current image did not load in a local install: newer `transformers` releases
+  renamed the DINOv2 attention weights (`q_proj`/`k_proj`/`v_proj`/`o_proj` instead of
+  `attention.query`/`key`/`value` and `output.dense`). The app, `bench/robustness.py` and the Kaggle eval scripts
+  now map between the two names in either direction (`tests/test_weights.py`).
 - `naip_urban` clamped random windows to the edge of the first LiDAR tile found, so many "downtown" windows
   were repeats of one edge strip or of open water (Milwaukee, and Dallas in the test split). Windows are now
   spread over the city and read from the tile that contains them; Tampa and San Diego (bad surveys) are

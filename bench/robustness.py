@@ -11,6 +11,8 @@ from transformers import AutoConfig, AutoModelForDepthEstimation
 
 torch.set_num_threads(3)
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, ".."))
+from depthwizard.model import _match_keys  # noqa: E402
 MEAN = torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1); STD = torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1)
 runs = sys.argv[1:]
 s = np.load(os.path.join(runs[0], "test_samples.npz")); X = s["rgb"]; G = s["gt"].astype(np.float32)
@@ -20,7 +22,7 @@ for run in runs:
     sd, meta = (ck["state_dict"], ck.get("meta", {})) if "state_dict" in ck else (ck, {})
     variant, IN = meta.get("variant", "Small"), int(meta.get("in_size", 518))
     m = AutoModelForDepthEstimation.from_config(AutoConfig.from_pretrained(os.path.join(HERE, "..", "depthwizard", "configs", variant)))
-    m.load_state_dict({k: v.float() for k, v in sd.items()}); m.eval()
+    m.load_state_dict(_match_keys({k: v.float() for k, v in sd.items()}, set(m.state_dict()))); m.eval()
     res = {}
     for f in (1, 2, 3):
         P = []

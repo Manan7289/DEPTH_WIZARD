@@ -5,6 +5,17 @@ import glob, json, os, time
 import numpy as np, torch, torch.nn.functional as F
 from transformers import AutoConfig, AutoModelForDepthEstimation
 
+RENAMES = (("attention.attention.query.", "attention.q_proj."), ("attention.attention.key.", "attention.k_proj."),
+           ("attention.attention.value.", "attention.v_proj."), ("attention.output.dense.", "attention.o_proj."))
+def match_keys(sd, expected):  # copy of depthwizard.model._match_keys: newer transformers renamed DINOv2 attention
+    out = {}
+    for k, v in sd.items():
+        for a, b in RENAMES:
+            for o, n in ((a, b), (b, a)):
+                if k not in expected and o in k and k.replace(o, n) in expected: k = k.replace(o, n)
+        out[k] = v
+    return out
+
 T0 = time.time(); dev = "cuda" if torch.cuda.is_available() else "cpu"; torch.set_num_threads(4)
 MEAN = torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1); STD = torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1)
 SETS = {}
@@ -31,7 +42,7 @@ for ck in sorted(glob.glob("/kaggle/input/**/best.pt", recursive=True)):
     variant = meta.get("variant") or ("Base" if any("encoder.layer.11" in k for k in sd) and sd["backbone.embeddings.cls_token"].shape[-1] == 768 else "Small")
     IN = int(meta.get("in_size", 518))
     m = AutoModelForDepthEstimation.from_config(AutoConfig.from_pretrained(f"depth-anything/Depth-Anything-V2-{variant}-hf"))
-    m.load_state_dict({k: v.float() for k, v in sd.items()}); m.to(dev).eval()
+    m.load_state_dict(match_keys({k: v.float() for k, v in sd.items()}, set(m.state_dict()))); m.to(dev).eval()
     name = ck.split("/kaggle/input/")[1].split("/")[-2] if ck.count("/") > 3 else ck
     entry = dict(checkpoint=ck, variant=variant, in_size=IN)
     for sname, (X, G) in SETS.items():
