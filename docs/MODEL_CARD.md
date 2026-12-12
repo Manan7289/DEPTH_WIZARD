@@ -63,6 +63,21 @@ Both generations' downtown windows came from the old `naip_urban` sampler, which
 of one LiDAR tile per city instead of covering downtown (fixed in 2.0.0, see CHANGELOG). Treat those two columns
 as "near downtown"; models trained on the rebuilt set will be scored on the rebuilt test windows.
 
+**Rebuilt test sets, December 2026** (RMSE / MAE in metres, one view per tile; `bench/eval_heldout.py`, results
+in `docs/data/heldout_dec2026.json`). Every model here is scored on the same tiles:
+
+| Model | US downtowns (220) | New Zealand cities (357) | US rural/forest (267) | France + Switzerland (140) |
+|---|---|---|---|---|
+| `v3a-base` | 8.14 / 4.01 | 7.53 / 2.96 | 2.50 / 1.01 | 5.18 / 2.57 |
+| `v5-small` | 8.66 / 3.99 | 8.06 / 3.13 | 2.66 / 1.08 | 4.47 / 2.09 * |
+
+Downtown test cities are Dallas and Charlotte; no model trained on them or on New Zealand. On the 217 rural tiles
+whose LiDAR `v3a-base` never trained on, it scores 2.43 / 0.97. \* `v5-small` trained on an older France +
+Switzerland build with a different split, so this score may include tiles it trained on.
+
+Both models put tall buildings far too low. Above 40 m, `v3a-base` is on average 18.6 m low in the downtowns and
+33.1 m low in New Zealand (MAE 22.4 m and 33.4 m); below 5 m the errors are about 1–3 m.
+
 **Full pipeline vs USGS 3DEP LiDAR**, 8 US sites outside every training set, absolute DSM RMSE in metres:
 
 | Method | mean | urban | hilly | forest | sparse |
