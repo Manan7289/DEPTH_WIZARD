@@ -7,7 +7,7 @@
 #  - LiDAR tiles within 0.5 deg of any benchmark site are never used (the benchmark stays held out)
 #  - split by LiDAR tile (not by image tile): whole regions are train, val or test
 #  - quality checks drop broken catalogue entries (LiDAR DTM far from FABDEM, DSM-DTM inconsistent)
-import os, json, time, random, math, urllib.request
+import hashlib, os, json, time, random, math, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np, rasterio
 from rasterio.warp import transform_bounds, reproject, Resampling
@@ -159,12 +159,13 @@ Y = np.lib.format.open_memmap(f"{OUT}/naip_agl.npy", "w+", np.float16, (n, S, S)
 for i, (a, b, _) in enumerate(tiles):
     X[i] = a; Y[i] = np.clip(b, -5, 250)
 X.flush(); Y.flush()
-# region-level split: 80 % / 10 % / 10 % of LiDAR tiles
-order = list(range(len(kept))); random.Random(1).shuffle(order)
-k1, k2 = int(0.8 * len(order)), int(0.9 * len(order))
+# region-level split: about 80 % / 10 % / 10 % of LiDAR tiles, fixed per LiDAR tile id
+def stable_split(key):  # hash of the region id: a region keeps its split when a rebuild finds other regions
+    h = int(hashlib.sha1(key.encode()).hexdigest()[:8], 16) % 100
+    return "train" if h < 80 else "val" if h < 90 else "test"
 split = {}
-for rank, j in enumerate(order):
-    s = "train" if rank < k1 else "val" if rank < k2 else "test"
+for j in range(len(kept)):
+    s = stable_split(kept[j]["item"])
     kept[j]["split"] = s
     for t in kept[j]["tile_index"]:
         split[t] = s

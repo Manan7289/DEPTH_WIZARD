@@ -13,7 +13,7 @@
 # Checks (handover rules): heights are metres (no feet conversion needed, verified on the tallest towers below);
 # the DEM is interpolated under buildings, so DSM - DEM keeps roofs (unlike Dutch AHN); windows with >10 % nodata,
 # missing imagery, or non-zero ground level are dropped; splits are by 2 km block so neighbours never straddle splits.
-import json, math, os, random, re, time, urllib.request
+import hashlib, json, math, os, random, re, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
@@ -220,10 +220,10 @@ for i, (a, b, _) in enumerate(tiles):
 X.flush(); Y.flush()
 def block(m):  # 2 km blocks: neighbouring windows (338 m) stay in the same split
     return f"{m['city']}_{m['x'] // 2000}_{m['y'] // 2000}"
-blocks = sorted({block(t[2]) for t in tiles}); rng = random.Random(1); rng.shuffle(blocks)
-k1, k2 = int(0.8 * len(blocks)), int(0.9 * len(blocks))
-split_of = {b: ("train" if i < k1 else "val" if i < k2 else "test") for i, b in enumerate(blocks)}
-split = [split_of[block(t[2])] for t in tiles]
+def stable_split(key):  # hash of the region id: a region keeps its split when a rebuild finds other regions
+    h = int(hashlib.sha1(key.encode()).hexdigest()[:8], 16) % 100
+    return "train" if h < 80 else "val" if h < 90 else "test"
+split = [stable_split(block(t[2])) for t in tiles]
 # Windows are 338 m wide and CBDs are sampled densely, so a val/test window near a block edge can share pixels with
 # a window from another split. Mark those "excluded" (train.py ignores every label except train/val/test).
 xy = np.array([[t[2]["x"], t[2]["y"]] for t in tiles], float).reshape(-1, 2); lab = np.array(split)

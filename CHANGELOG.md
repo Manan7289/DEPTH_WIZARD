@@ -44,6 +44,11 @@
   replaced by Memphis, Omaha, Buffalo, Birmingham, El Paso, Corpus Christi, Norfolk and Madison. Memphis,
   Birmingham, Norfolk and Salt Lake City returned no 3DEP data at their windows, so the December 2026 build has
   21 cities with 110 windows each (1,870 train, 220 val, 220 test).
+- `naip_prep`, `world_prep` and `linz_prep` drew their train/val/test split by shuffling the list of regions a
+  build happened to find, so a rebuild that found a different list moved regions between splits: 50 of the 267
+  rural test tiles in the December 2026 build come from LiDAR tiles `v3a-base` trained on. The split now comes
+  from a hash of each region's id and stays fixed across rebuilds. The December 2026 Kaggle builds, which v8
+  trained on, predate this change.
 - `make_kernels.py` wrote unquoted string overrides (`model=Base`), which killed the generated kernel with a
   SyntaxError. Overrides are now converted to Python literals and compiled before the kernel is pushed.
 - `tall_cap` and `oversample_tall` were silently ignored when `strat_sampling` and `charb_curriculum` were on,

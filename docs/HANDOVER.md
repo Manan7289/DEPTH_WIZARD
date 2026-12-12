@@ -123,6 +123,12 @@ ignored under `strat_sampling` + `charb_curriculum` (why the v7 run equalled v5)
   downtown. Fixed in 2.0.0: windows are drawn over the whole city box and read from the tile that contains
   them. Tampa (vertical feet near sea level, undetectable by the FABDEM ratio) and San Diego (DSM and DTM
   disagree) were replaced, and a city is dropped if its labels are flat or its terrain mostly fails the FABDEM check.
+- **Rebuilding a dataset used to reshuffle its split.** The rural, France/Switzerland and New Zealand sets
+  shuffled whatever list of regions a build found, so test regions of a new build could be training regions of an
+  old model (50 of 267 rural test tiles were in `v3a-base`'s training set). Splits are now a hash of the region id.
+  When comparing a model with one trained on an older build, score both only on test regions neither saw:
+  `docs/data/naip_meta.json` is `v3a-base`'s rural build; `v5-small`'s builds are not kept, so its rural and
+  France/Switzerland scores on rebuilt sets may be too good. The downtown split is by city name and was always stable.
 
 ## 7. What to do after that (ranked by expected gain)
 

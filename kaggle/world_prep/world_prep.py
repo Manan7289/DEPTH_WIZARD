@@ -5,7 +5,7 @@
 #   CH  swisstopo swissSURFACE3D raster (DSM 0.5 m) - swissALTI3D (DTM 0.5 m), with SWISSIMAGE dop10 ortho;
 #       all three share the same 1 km LV95 tile grid; keyless STAC; free use with attribution "©swisstopo".
 # Splits are by 0.1-degree block so neighbouring tiles never straddle train/test.
-import json, os, random, time, urllib.request, urllib.error
+import hashlib, json, os, random, time, urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
@@ -157,10 +157,10 @@ X.flush(); Y.flush()
 # split by coarse spatial block so neighbours stay in the same split
 def block(m):
     return f"{m['country']}_{m['x'] // 10000}_{m['y'] // 10000}"  # ~10 km blocks; neighbours stay together
-blocks = sorted({block(t[2]) for t in tiles}); rng = random.Random(1); rng.shuffle(blocks)
-k1, k2 = int(0.8 * len(blocks)), int(0.9 * len(blocks))
-split_of = {b: ("train" if i < k1 else "val" if i < k2 else "test") for i, b in enumerate(blocks)}
-split = [split_of[block(t[2])] for t in tiles]
+def stable_split(key):  # hash of the region id: a region keeps its split when a rebuild finds other regions
+    h = int(hashlib.sha1(key.encode()).hexdigest()[:8], 16) % 100
+    return "train" if h < 80 else "val" if h < 90 else "test"
+split = [stable_split(block(t[2])) for t in tiles]
 agl = np.asarray(Y, np.float32)
 json.dump(dict(n=n, gsd=GSD, size=S, split=split, tiles=[t[2] for t in tiles], stats=stats,
                countries={c: sum(1 for t in tiles if t[2]["country"] == c) for c in ("FR", "CH")},
