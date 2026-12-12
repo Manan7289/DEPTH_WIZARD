@@ -19,8 +19,9 @@ DSM = bare-earth terrain (FABDEM v1.2 30 m, Copernicus GLO-30 fallback, or your 
 - **Deployable**: a FastAPI service with a job queue, upload validation and size limits, a Docker image, a CLI,
   ONNX export with an ONNX Runtime backend, and checkpoints verified by SHA-256.
 
-Why it is built this way: [docs/APPROACH.md](docs/APPROACH.md). Every measured number: [docs/RESULTS.md](docs/RESULTS.md).
-Model details and limits: [docs/MODEL_CARD.md](docs/MODEL_CARD.md).
+Why it is built this way: [docs/APPROACH.md](docs/APPROACH.md). Model accuracy and limits:
+[docs/MODEL_CARD.md](docs/MODEL_CARD.md). Full result tables for the earlier runs: [docs/RESULTS.md](docs/RESULTS.md);
+the raw result files are in `docs/data/`.
 
 ## Quickstart
 
@@ -77,7 +78,9 @@ and FABDEM alone 21.45 m. Small models run about 4× faster on CPU.
 Pick a model with `--weights NAME`, `DEPTHWIZARD_MODEL=NAME`, or a path to any `.pt` / `.onnx` file. A
 comma-separated list (`--weights v3a-base,v3a-small`) averages the models. Registered checkpoints are looked up in
 `weights/`, then in `~/.cache/depthwizard/`, then downloaded from the GitHub release named in
-`DEPTHWIZARD_RELEASE_URL`. A download is kept only if its SHA-256 matches the registry.
+`DEPTHWIZARD_RELEASE_URL`. A download is kept only if its SHA-256 matches the registry. If the release is not
+reachable, put the checkpoint files (names in `depthwizard/weights.py`) in `weights/`, or in the `/models` volume
+for Docker.
 
 The Base backbone is licensed for non-commercial use only. For commercial use pick a Small model, and replace
 FABDEM (also non-commercial) with Copernicus GLO-30 or your own DEM via `--dem`.

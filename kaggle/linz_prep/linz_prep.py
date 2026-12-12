@@ -224,11 +224,17 @@ blocks = sorted({block(t[2]) for t in tiles}); rng = random.Random(1); rng.shuff
 k1, k2 = int(0.8 * len(blocks)), int(0.9 * len(blocks))
 split_of = {b: ("train" if i < k1 else "val" if i < k2 else "test") for i, b in enumerate(blocks)}
 split = [split_of[block(t[2])] for t in tiles]
+# Windows are 338 m wide and CBDs are sampled densely, so a val/test window near a block edge can share pixels with
+# a window from another split. Mark those "excluded" (train.py ignores every label except train/val/test).
+xy = np.array([[t[2]["x"], t[2]["y"]] for t in tiles], float).reshape(-1, 2); lab = np.array(split)
+for i in np.flatnonzero(lab != "train"):
+    if ((np.abs(xy[:, 0] - xy[i, 0]) < SPAN) & (np.abs(xy[:, 1] - xy[i, 1]) < SPAN) & (lab != lab[i])).any():
+        split[i] = "excluded"
 agl = np.nan_to_num(np.asarray(Y, np.float32))
 tallest = sorted(({"city": t[2]["city"], "x": t[2]["x"], "y": t[2]["y"], "hmax": round(t[2]["hmax"], 1)} for t in tiles),
                  key=lambda d: -d["hmax"])[:10]
 json.dump(dict(n=n, gsd=GSD, size=S, split=split, tiles=[t[2] for t in tiles], stats=stats,
-               split_counts={k: split.count(k) for k in ("train", "val", "test")},
+               split_counts={k: split.count(k) for k in ("train", "val", "test", "excluded")},
                frac_px_over_20m=float((agl > 20).mean()) if n else 0.0, agl_mean=float(agl.mean()) if n else 0.0,
                tallest=tallest, rejected=REASONS, source="LINZ LiDAR DSM/DEM 1 m + LINZ urban aerial photos, CC BY 4.0",
                runtime_min=(time.time() - T0) / 60), open(f"{OUT}/linz_meta.json", "w"), indent=1)

@@ -26,7 +26,9 @@ Two scenes are included in the zip so the viewer has something to show immediate
 **Make your own scenes from the included inputs** (each takes ~1–3 min on a laptop CPU):
 
 ```bash
-# India, Maxar 0.37 m — the showcase scene (hill town in Sikkim)
+# India, Maxar 0.37 m — the showcase scene (hill town in Sikkim). The 98 MB image is in the zip but not in git;
+# from a clone, fetch it first (it lands in runs/demos/india/; use that path below):
+#   python bench/fetch_maxar.py --name sikkim_a --bbox 88.365 27.163 88.385 27.18
 python -m depthwizard process demos/india/sikkim_a_maxar_rgb.tif -o runs/scenes/india_sikkim_town --weights weights/v3a_base.pt
 # a GAMUS test tile as a PNG upload (relative DSM) scored against its LiDAR reference
 python -m depthwizard process demos/gamus/DC_03_26.png -o runs/scenes/gamus_DC_03_26 \
