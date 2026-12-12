@@ -94,8 +94,8 @@ ignored under `strat_sampling` + `charb_curriculum` (why the v7 run equalled v5)
 2. **Finish and score the v8 run** (Base, adds the LINZ New Zealand city set, EMA, tall-pixel weighting). Adopt it
    as the default only if it beats `v3a-base` on GAMUS test, the held-out sets and the LiDAR benchmark.
 3. **Run `v5-small` on the LiDAR benchmark** (`kaggle/bench_run`); it has only been scored on test tiles.
-4. **Multi-scale inference is implemented but unmeasured** (`DEPTHWIZARD_SCALES=0.7,1,1.4`). Score it on the
-   LiDAR benchmark before turning it on by default; it costs one forward pass per scale.
+4. **Multi-scale inference made things slightly worse** on 16 GAMUS test tiles (RMSE 5.44 → 5.47 m with
+   `v3a-base`, 3× the time; `docs/data/inference_options.json`). It stays off; the LiDAR benchmark has not been run.
 5. **The bundled scenes were built with `v3a_base`.** If the model changes, rebuild every scene
    (`kaggle/scenes_run` does it on Kaggle in ~20 min) or the viewer will show stale accuracy numbers.
 6. **The viewer has no automated tests.** `tests/` covers the Python side (tiling, GCP fit, pipeline, API,

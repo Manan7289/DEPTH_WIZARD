@@ -115,7 +115,7 @@ Jobs run one at a time on a background worker. Bad file types get 415, oversized
 | `DEPTHWIZARD_CORS_ORIGINS` | | comma-separated origins allowed to call the API from a browser |
 | `DEPTHWIZARD_CACHE` | `~/.cache/depthwizard` | downloaded checkpoints |
 | `DEPTHWIZARD_RELEASE_URL` | this repo's `weights-v1` release | where checkpoints are downloaded from |
-| `DEPTHWIZARD_SCALES` | `1` | multi-scale inference, e.g. `0.7,1,1.4` (unmeasured, one pass per scale) |
+| `DEPTHWIZARD_SCALES` | `1` | multi-scale inference, e.g. `0.8,1,1.25`; slightly worse on 16 test tiles, so off |
 
 ## Training and evaluation
 

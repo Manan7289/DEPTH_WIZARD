@@ -1,0 +1,64 @@
+{
+ "v5-small tta1 scales1": {
+  "rmse": 6.44,
+  "mae": 2.995,
+  "bias": -0.762,
+  "mae_over_20m": 11.129,
+  "seconds": 27.1
+ },
+ "v5-small tta4 scales1": {
+  "rmse": 6.077,
+  "mae": 2.842,
+  "bias": -0.796,
+  "mae_over_20m": 10.404,
+  "seconds": 70.6
+ },
+ "v5-small tta8 scales1": {
+  "rmse": 5.998,
+  "mae": 2.827,
+  "bias": -0.779,
+  "mae_over_20m": 10.26,
+  "seconds": 136.9
+ },
+ "v5-small tta4 scales0.8,1,1.25": {
+  "rmse": 6.143,
+  "mae": 2.867,
+  "bias": -0.804,
+  "mae_over_20m": 10.564,
+  "seconds": 210.0
+ },
+ "v3a-base tta1 scales1": {
+  "rmse": 5.8,
+  "mae": 2.832,
+  "bias": -1.186,
+  "mae_over_20m": 9.779,
+  "seconds": 44.8
+ },
+ "v3a-base tta4 scales1": {
+  "rmse": 5.439,
+  "mae": 2.657,
+  "bias": -1.11,
+  "mae_over_20m": 8.673,
+  "seconds": 189.3
+ },
+ "v3a-base tta8 scales1": {
+  "rmse": 5.47,
+  "mae": 2.657,
+  "bias": -1.104,
+  "mae_over_20m": 8.648,
+  "seconds": 369.2
+ },
+ "v3a-base tta4 scales0.8,1,1.25": {
+  "rmse": 5.467,
+  "mae": 2.664,
+  "bias": -1.13,
+  "mae_over_20m": 8.776,
+  "seconds": 554.5
+ },
+ "ensemble v3a-base+v5-small tta4": {
+  "rmse": 5.545,
+  "mae": 2.686,
+  "bias": -0.953,
+  "mae_over_20m": 9.157
+ }
+}

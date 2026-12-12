@@ -81,6 +81,20 @@ as "near downtown"; models trained on the rebuilt set will be scored on the rebu
 augmentation scores RMSE 6.18 m (5.88 m at full resolution). The same model trained without it, and without the
 tall-pixel weighting and gradient loss, scores 12.00 m.
 
+**Inference options** (16 GAMUS test tiles, CPU; `bench/inference_options.py`, results in
+`docs/data/inference_options.json`). RMSE in metres:
+
+| Option | `v3a-base` | `v5-small` |
+|---|---|---|
+| 1 view | 5.80 | 6.44 |
+| 4 flips/rotations (default) | 5.44 | 6.08 |
+| 8 flips/rotations | 5.47 | 6.00 |
+| 4 views × scales 0.8, 1, 1.25 | 5.47 | 6.14 |
+| average of `v3a-base` and `v5-small`, 4 views | 5.55 | |
+
+Four views is the default; eight cost twice the time for no gain on Base. Multi-scale and the two-model average did
+not help, so both stay off. Sixteen tiles is a small sample: differences under about 0.1 m are not meaningful.
+
 ## Limits
 
 - **Tall buildings are under-predicted.** Above 40 m the bias is about −22 m. The training data has few such
