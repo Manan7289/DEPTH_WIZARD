@@ -6,7 +6,7 @@ CFG = dict(name="small_main", model="Small", epochs=14, bs=8, accum=1, lr_enc=5e
            n_tta_eval=800, zeroshot_baseline=True, smoke=False,
            in_size=518, tall_cap=3.0, oversample_tall=0.0, extra_naip=False,
            extras="", strat_sampling=False, loss_mode="l1", exclude_cities="tampa",
-           charb_tall_cap=0.0, ema=0.0, seed=0)
+           charb_tall_cap=0.0, ema=0.0, seed=0, multi_gpu=True)
 # exclude_cities: extra-dataset tiles from these cities are dropped (tampa: 2007 LiDAR in vertical feet, labels 3.3x
 #   too tall; current naip_urban builds no longer include it, the default only protects older builds)
 # extras: comma list of extra datasets mounted under /kaggle/input, each <name>_meta.json + <name>_rgb.npy + <name>_agl.npy
@@ -16,6 +16,8 @@ CFG = dict(name="small_main", model="Small", epochs=14, bs=8, accum=1, lr_enc=5e
 # charb_tall_cap: in charb_curriculum, weight the Charbonnier term by 1 + clamp(h / 10 m, 0, cap). 0 = off (v3a..v7
 #   behaviour; tall_weight/tall_cap only ever applied to loss_mode "l1", which is why v7 reproduced v5 exactly).
 # ema: exponential moving average of the weights (e.g. 0.999); the EMA copy is validated, selected and saved. 0 = off.
+# multi_gpu: with 2+ GPUs (Kaggle "T4 x2") split every batch across them with DataParallel. Gradient accumulation is
+#   traded for the extra GPUs where it divides evenly (bs=4 accum=2 runs as bs=8 accum=1), so bs x accum is unchanged.
 #@CFG@
 
 import os, json, time, math, random, glob, traceback, copy
@@ -25,7 +27,12 @@ from transformers import AutoModelForDepthEstimation
 T0 = time.time(); OUT = "/kaggle/working"; dev = "cuda"
 torch.manual_seed(CFG["seed"]); np.random.seed(CFG["seed"]); random.seed(CFG["seed"])
 def log(*a): print(f"[{(time.time()-T0)/60:6.1f}m]", *a, flush=True)
-R = dict(cfg=CFG, gpu=torch.cuda.get_device_name(0))
+R = dict(cfg=dict(CFG), gpu=torch.cuda.get_device_name(0))
+NGPU = torch.cuda.device_count() if CFG["multi_gpu"] else 1
+if NGPU > 1 and CFG["accum"] % NGPU == 0:
+    CFG["bs"] *= NGPU; CFG["accum"] //= NGPU
+R["gpus"] = dict(visible=torch.cuda.device_count(), used=NGPU, bs=CFG["bs"], accum=CFG["accum"])
+log("GPUs", R["gpus"], torch.cuda.get_device_name(0))
 def save(): json.dump(R, open(f"{OUT}/results.json", "w"), indent=1, default=float)
 
 # ---------------- data ----------------
@@ -116,8 +123,17 @@ def norm_in(x):  # float NCHW [0,1] -> model input
     x = F.interpolate(x, size=(IN, IN), mode="bilinear", align_corners=False)
     return (x - MEAN) / STD
 
+class _Depth(torch.nn.Module):  # DataParallel gathers tensors; the HF model returns a ModelOutput
+    def __init__(self, m): super().__init__(); self.m = m
+    def forward(self, pixel_values): return self.m(pixel_values=pixel_values).predicted_depth
+
 def forward(model, xin, size):
-    p = model(pixel_values=xin).predicted_depth[:, None]
+    # wrapper built per call: DataParallel re-replicates the weights on every forward anyway, and keeping no
+    # reference lets a freed model (the EMA copy, the zero-shot baseline) actually leave GPU memory
+    if NGPU > 1 and len(xin) > 1:
+        p = torch.nn.DataParallel(_Depth(model))(xin)[:, None]
+    else:
+        p = model(pixel_values=xin).predicted_depth[:, None]
     return F.interpolate(p, size=size, mode="bilinear", align_corners=False)[:, 0]
 
 def grad_loss(p, y, valid, scales=4):

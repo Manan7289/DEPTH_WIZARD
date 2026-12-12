@@ -19,6 +19,9 @@
   (1,566 train, 159 val, 357 test); 218 val/test windows that overlapped another split were dropped.
 - `kaggle/test_export` and `bench/eval_heldout.py`: copy the held-out test splits off Kaggle and score any
   checkpoint on them through the app's own inference code.
+- Training uses every visible GPU (`multi_gpu`, on by default): each batch is split across them with DataParallel,
+  and gradient accumulation is traded for the extra GPUs where it divides evenly (`bs=4 accum=2` runs as
+  `bs=8 accum=1` on two), so the effective batch is unchanged. The v8 runs started before this change.
 - Training: EMA of weights (`ema`), tall-pixel weighting for the Charbonnier loss (`charb_tall_cap`), a `seed`
   option, and training data loaded into one preallocated array; repeated concatenation briefly held two copies.
 - `kaggle/set_owner.py` to point every kernel at one Kaggle account.
