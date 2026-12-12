@@ -91,8 +91,11 @@ ignored under `strat_sampling` + `charb_curriculum` (why the v7 run equalled v5)
 
 1. **Publish the weights release.** `depthwizard/weights.py` downloads from the GitHub release `weights-v1`; it
    needs `v3a_base.pt`, `v5_small.pt` and `v3a_small.pt` attached, with the SHA-256 values in the registry.
-2. **Finish and score the v8 run** (Base, adds the LINZ New Zealand city set, EMA, tall-pixel weighting). Adopt it
-   as the default only if it beats `v3a-base` on GAMUS test, the held-out sets and the LiDAR benchmark.
+2. **Finish and score the v8 runs** (`v8_base` and `v8_small` on `manangarg7`; adds the LINZ New Zealand city set,
+   EMA, tall-pixel weighting). Older results on the downtown, rural and world test sets are not comparable,
+   because those sets were rebuilt. Score every candidate on the same tiles: push `kaggle/test_export`, download
+   its output, then `python bench/eval_heldout.py --data DIR --model v3a-base --model v8-base=PATH/best.pt --out
+   r.json`. Adopt v8 as the default only if it beats `v3a-base` on GAMUS test, these sets and the LiDAR benchmark.
 3. **Run `v5-small` on the LiDAR benchmark** (`kaggle/bench_run`); it has only been scored on test tiles.
 4. **Multi-scale inference made things slightly worse** on 16 GAMUS test tiles (RMSE 5.44 → 5.47 m with
    `v3a-base`, 3× the time; `docs/data/inference_options.json`). It stays off; the LiDAR benchmark has not been run.

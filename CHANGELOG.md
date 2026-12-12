@@ -15,7 +15,10 @@
   limit (413), `gsd` range check (422), a bounded job history, optional CORS.
 - `v5-small` checkpoint: Small backbone trained with France and Switzerland tiles; see `docs/MODEL_CARD.md`.
 - New Zealand training set from LINZ open data (`kaggle/linz_prep`): Auckland, Wellington and Christchurch, with
-  a share of windows inside each CBD for tall buildings. CC BY 4.0.
+  a share of windows inside each CBD for tall buildings. CC BY 4.0. The December 2026 build has 2,300 windows
+  (1,566 train, 159 val, 357 test); 218 val/test windows that overlapped another split were dropped.
+- `kaggle/test_export` and `bench/eval_heldout.py`: copy the held-out test splits off Kaggle and score any
+  checkpoint on them through the app's own inference code.
 - Training: EMA of weights (`ema`), tall-pixel weighting for the Charbonnier loss (`charb_tall_cap`), a `seed`
   option, and training data loaded into one preallocated array; repeated concatenation briefly held two copies.
 - `kaggle/set_owner.py` to point every kernel at one Kaggle account.
@@ -38,7 +41,9 @@
 - `naip_urban` clamped random windows to the edge of the first LiDAR tile found, so many "downtown" windows
   were repeats of one edge strip or of open water (Milwaukee, and Dallas in the test split). Windows are now
   spread over the city and read from the tile that contains them; Tampa and San Diego (bad surveys) are
-  replaced by Memphis, Omaha, Buffalo, Birmingham, El Paso, Corpus Christi, Norfolk and Madison.
+  replaced by Memphis, Omaha, Buffalo, Birmingham, El Paso, Corpus Christi, Norfolk and Madison. Memphis,
+  Birmingham, Norfolk and Salt Lake City returned no 3DEP data at their windows, so the December 2026 build has
+  21 cities with 110 windows each (1,870 train, 220 val, 220 test).
 - `make_kernels.py` wrote unquoted string overrides (`model=Base`), which killed the generated kernel with a
   SyntaxError. Overrides are now converted to Python literals and compiled before the kernel is pushed.
 - `tall_cap` and `oversample_tall` were silently ignored when `strat_sampling` and `charb_curriculum` were on,

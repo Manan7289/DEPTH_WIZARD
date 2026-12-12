@@ -1,0 +1,18 @@
+{
+ "id": "manangarg7/depthwizard-test-export",
+ "title": "depthwizard-test-export",
+ "code_file": "test_export.py",
+ "language": "python",
+ "kernel_type": "script",
+ "is_private": true,
+ "enable_gpu": false,
+ "enable_internet": false,
+ "dataset_sources": [],
+ "competition_sources": [],
+ "kernel_sources": [
+  "manangarg7/depthwizard-naip-prep",
+  "manangarg7/depthwizard-naip-urban",
+  "manangarg7/depthwizard-world-prep",
+  "manangarg7/depthwizard-linz-prep"
+ ]
+}
