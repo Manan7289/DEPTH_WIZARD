@@ -1,90 +1,169 @@
 # DepthWizard
 
-**Single-view satellite image → Digital Surface Model → interactive 3D flythrough.**
-Smart India Hackathon 2026 · Problem Statement SIH26175 (ISRO / SAC).
+One overhead RGB image in, a metric Digital Surface Model (DSM) and an interactive 3D scene out.
+Built for Smart India Hackathon 2026, problem statement SIH26175 (ISRO / SAC).
 
-- **GeoTIFF in → absolute DSM (metres) out.** Bare-earth terrain from a 30 m DEM (FABDEM) is combined with above-ground height from a fine-tuned Depth Anything V2 network. The result is written as a GeoTIFF in a metric CRS.
-- **PNG / JPG in → relative DSM out.** Heights are above local ground and clearly labelled relative.
-- **Uncertainty map.** Each pixel's spread across 8 flipped/rotated predictions. It tracks real error (Spearman 0.78–0.79 on GAMUS test tiles).
-- **3D viewer (Three.js).**
-  - The image is draped on the metric height mesh.
-  - Orbit, first-person fly and auto-tour modes.
-  - Click or hover to read height and slope; draw height profiles.
-  - Overlays for height, slope, error against a reference, and uncertainty.
-  - Swipe comparison of prediction and reference, with an error histogram.
-  - Exports: screenshot, flythrough video, GLB 3D model, and GeoTIFF downloads.
-
-Why it is built this way: [docs/APPROACH.md](docs/APPROACH.md). How it maps to the PS: [docs/PS_SIH26175.md](docs/PS_SIH26175.md).
-Measured results, every number generated from result files: [docs/RESULTS.md](docs/RESULTS.md).
-
-## Install and run
-
-Requires Python 3.10+. Node 18+ is needed only to rebuild the viewer.
-
-```bash
-pip install .
-cd web && npm install && npm run build && cd ..   # builds the viewer into the package
-depthwizard                                       # opens http://127.0.0.1:8000
+```
+DSM = bare-earth terrain (FABDEM v1.2 30 m, Copernicus GLO-30 fallback, or your own DEM)
+    + height above ground (fine-tuned Depth Anything V2, predicted per pixel from the image)
 ```
 
-- **Model weights:** downloaded once to `~/.cache/depthwizard/` on first use. To use a local checkpoint, pass `--weights path/to/ndsm_small.pt`.
-- **Offline use:** works without a network if the weights are cached and you upload your own DEM. Otherwise the terrain is fetched from FABDEM over HTTPS, reading only the needed window.
+- **GeoTIFF in, absolute DSM out**, in metres, in a metric CRS. A PNG or JPG gives a DSM relative to local ground,
+  and the report and viewer label it as relative.
+- **Uncertainty per pixel**: the spread of up to 8 flipped and rotated predictions. On GAMUS test tiles its rank
+  correlation with the real error is 0.77–0.79 (Spearman).
+- **Optional corrections**: ground-control points (plane or offset fit to the terrain), a user DEM for offline
+  use, and an experimental roof-flattening step using OpenStreetMap building footprints.
+- **3D viewer** (Three.js): the image draped on the height mesh, orbit and fly modes, height and slope probe,
+  height profiles, swipe comparison against a reference DSM with an error histogram, and GeoTIFF downloads.
+- **Deployable**: a FastAPI service with a job queue, upload validation and size limits, a Docker image, a CLI,
+  ONNX export with an ONNX Runtime backend, and checkpoints verified by SHA-256.
 
-Command line, without the UI:
+Why it is built this way: [docs/APPROACH.md](docs/APPROACH.md). Every measured number: [docs/RESULTS.md](docs/RESULTS.md).
+Model details and limits: [docs/MODEL_CARD.md](docs/MODEL_CARD.md).
+
+## Quickstart
+
+### pip
+
+Python 3.10 or newer, and Node 18 or newer for the one-time viewer build.
 
 ```bash
-depthwizard process scene.tif -o out/                          # absolute DSM + nDSM + DTM + uncertainty GeoTIFFs
-depthwizard process image.png -o out/ --gsd 0.5                # relative DSM
+pip install -e ".[onnx]"                      # or: pip install -e .   (torch backend only)
+(cd web && npm ci && npm run build)           # builds the viewer into depthwizard/static/
+depthwizard weights list                      # registered checkpoints; * marks the default
+depthwizard serve                             # http://127.0.0.1:8000
+```
+
+Without the viewer build the API still works; the web page answers 503 until it is built. The `process`
+command does not need it.
+
+### Docker
+
+```bash
+docker compose up --build           # http://localhost:8000
+```
+
+The image builds the viewer, installs CPU PyTorch and runs as a non-root user. Scenes and uploads persist in the
+`/data` volume and downloaded weights in `/models`.
+
+### Command line
+
+```bash
+depthwizard process scene.tif -o out/                          # absolute DSM, nDSM, DTM, uncertainty, slope
+depthwizard process image.png -o out/ --gsd 0.5                # relative DSM from a plain image
 depthwizard process scene.tif -o out/ --reference lidar.tif    # also scores against a reference DSM
-depthwizard process scene.tif -o out/ --gcps gcps.csv          # terrain correction from ground-control points (x,y,z)
+depthwizard process scene.tif -o out/ --gcps gcps.csv          # terrain correction from points x,y,z
+depthwizard process scene.tif -o out/ --dem my_dem.tif         # your own terrain, no network needed
+depthwizard export-onnx --weights v3a-base -o model.onnx       # then --weights model.onnx anywhere
 ```
 
-## Headline measured results
+Each run writes `dsm.tif`, `ndsm.tif`, `dtm.tif`, `conf.tif` (uncertainty, ± m), `slope.tif`, `report.json`
+(inputs, model, timings, and scores when a reference is given) and a viewer scene (`scene.json`, height layers,
+`texture.jpg`).
 
-Everything below is measured on data no model trained on, and is regenerated from result files by `bench/report.py`
-into [docs/RESULTS.md](docs/RESULTS.md).
+## Models
 
-**1. Above-ground height, GAMUS test split (2,861 tiles):**
+| Name | Backbone | Size | GAMUS test RMSE / MAE / r | US LiDAR benchmark, mean RMSE | Licence of the weights |
+|---|---|---|---|---|---|
+| `v3a-base` (default) | Depth Anything V2 Base | 195 MB | 3.76 m / 1.68 m / 0.864 | 14.53 m | CC-BY-NC-4.0 |
+| `v5-small` | Depth Anything V2 Small | 50 MB | 3.95 m / 1.77 m / 0.848 | not run | Apache-2.0 |
+| `v3a-small` | Depth Anything V2 Small | 50 MB | 4.06 m / 1.89 m / 0.838 | 15.48 m | Apache-2.0 |
 
-| Method | RMSE (m) | MAE (m) | Correlation |
-|---|---|---|---|
-| DepthWizard (Depth Anything V2 Base, final model) | **3.76** | **1.68** | **0.864** |
-| Zero-shot Depth Anything V2 + global scale fit | 7.29 | 4.79 | 0.276 |
-| Per-tile mean height (oracle: knows each tile's true mean) | 6.24 | 4.08 | — |
-| Predict 0 m | 8.62 | 4.43 | — |
+GAMUS numbers are pooled over all 2,861 test tiles. The benchmark is the full pipeline (terrain + model) against
+USGS 3DEP LiDAR at 8 sites outside every training set; on the same sites Copernicus GLO-30 alone scores 17.70 m
+and FABDEM alone 21.45 m. Small models run about 4× faster on CPU.
 
-**2. Full pipeline (absolute DSM) vs USGS 3DEP LiDAR, 8 sites outside every training set** — RMSE (m):
+Pick a model with `--weights NAME`, `DEPTHWIZARD_MODEL=NAME`, or a path to any `.pt` / `.onnx` file. A
+comma-separated list (`--weights v3a-base,v3a-small`) averages the models. Registered checkpoints are looked up in
+`weights/`, then in `~/.cache/depthwizard/`, then downloaded from the GitHub release named in
+`DEPTHWIZARD_RELEASE_URL`. A download is kept only if its SHA-256 matches the registry.
 
-| Method | mean | terrain-balanced | worst site | urban | hilly | forest | sparse |
-|---|---|---|---|---|---|---|---|
-| **DepthWizard** | **14.53** | **12.34** | **36.69** | **23.79** | **6.22** | 14.89 | 4.44 |
-| Copernicus GLO-30 alone | 17.70 | 13.70 | 59.31 | 38.33 | 6.34 | **7.83** | 2.30 |
-| FABDEM 30 m alone | 21.45 | 17.70 | 60.30 | 39.94 | 10.00 | 17.48 | **3.40** |
+The Base backbone is licensed for non-commercial use only. For commercial use pick a Small model, and replace
+FABDEM (also non-commercial) with Copernicus GLO-30 or your own DEM via `--dem`.
 
-We beat both 30 m DEMs overall and in cities, match them on hills, and still lose on dense forest canopy and flat
-farmland, where a radar DEM is hard to beat. Adding real downtown training data cut held-out city error by 28 %
-(12.16 → 8.77 m) and more than halved the skyscraper bias (−38.7 → −16.1 m).
+## HTTP API
 
-**3. Robustness to coarser imagery** (GAMUS test tiles degraded to 1.3 m and 2 m, as pan-sharpened satellite
-imagery would appear): RMSE stays 5.9 → 6.2 m with our blur augmentation, against 5.9 → 12.0 m without it.
-
-**4. Uncertainty map**: the spread across 8 flipped/rotated predictions tracks the real error (Spearman 0.78).
-
-## Repository layout
-
-| Path | What |
+| Method and path | Purpose |
 |---|---|
-| `depthwizard/` | Python package: server, pipeline, model inference, terrain, scene export |
-| `web/` | Three.js viewer source (Vite); builds into `depthwizard/static/` |
-| `kaggle/` | Data-prep, training and evaluation kernels (run on Kaggle GPUs) |
-| `bench/` | LiDAR benchmark: site fetcher, scorer, report generator |
-| `tests/` | Fast tests: tiling and blending, GCP fit, calibration, both pipeline paths |
-| `docs/` | Approach, PS checklist, results and their source JSON |
+| `GET /api/health` | liveness probe |
+| `GET /api/version` | package version and default model |
+| `GET /api/models` | registered checkpoints |
+| `GET /api/scenes` | finished scenes |
+| `POST /api/jobs` | multipart form: `image` (required; .tif/.tiff/.png/.jpg/.jpeg), `reference`, `dem` (.tif), `gcps` (.csv/.txt), `gsd`, `osm_footprints` |
+| `GET /api/jobs`, `GET /api/jobs/{id}` | job state and progress messages |
+| `GET /scenes/{id}/...` | scene files for the viewer |
 
-## Data sources and licences
+Jobs run one at a time on a background worker. Bad file types get 415, oversized uploads 413, and an out-of-range
+`gsd` 422.
 
-- GAMUS (HF `earthflow/GAMUS`, CC-BY-4.0)
-- FABDEM v1.2 (University of Bristol, non-commercial licence)
-- Copernicus DEM GLO-30
-- NAIP imagery, USGS 3DEP LiDAR and Sentinel-2 via Microsoft Planetary Computer
-- Depth Anything V2 (Small: Apache-2.0; Base: CC-BY-NC-4.0)
+## Configuration
+
+| Variable | Default | Effect |
+|---|---|---|
+| `DEPTHWIZARD_MODEL` | `v3a-base` | default registered checkpoint |
+| `DEPTHWIZARD_WEIGHTS` | | checkpoint name(s) or path(s); overrides the model |
+| `DEPTHWIZARD_DEVICE` | `cuda` if available | `cpu` or `cuda` |
+| `DEPTHWIZARD_THREADS` | 4 | CPU threads for inference |
+| `DEPTHWIZARD_DATA` | `depthwizard_data` | scenes and uploads folder |
+| `DEPTHWIZARD_HOST`, `DEPTHWIZARD_PORT` | `127.0.0.1`, 8000 | server bind address |
+| `DEPTHWIZARD_MAX_UPLOAD_MB` | 2048 | per-file upload limit |
+| `DEPTHWIZARD_MAX_PIXELS` | 36e6 | working-grid cap; larger scenes are processed at a coarser pixel size |
+| `DEPTHWIZARD_CORS_ORIGINS` | | comma-separated origins allowed to call the API from a browser |
+| `DEPTHWIZARD_CACHE` | `~/.cache/depthwizard` | downloaded checkpoints |
+| `DEPTHWIZARD_RELEASE_URL` | this repo's `weights-v1` release | where checkpoints are downloaded from |
+| `DEPTHWIZARD_SCALES` | `1` | multi-scale inference, e.g. `0.7,1,1.4` (unmeasured, one pass per scale) |
+
+## Training and evaluation
+
+Training runs as Kaggle kernels; nothing here needs a local GPU. All kernels must belong to one Kaggle account,
+because a private kernel's output can only be read by its owner.
+
+```bash
+python kaggle/set_owner.py <your-kaggle-username>      # retarget every kernel-metadata.json
+kaggle kernels push -p kaggle/gamus_prep               # also naip_prep, naip_urban, world_prep, linz_prep (CPU)
+python kaggle/train/make_kernels.py v8_base model=Base extras=naip,urban,world,linz \
+    strat_sampling=True loss_mode=charb_curriculum degrade=True charb_tall_cap=3.0 ema=0.999 \
+    bs=4 accum=2 --owner <your-kaggle-username>        # writes and pushes a GPU training kernel
+```
+
+Add `smoke=True` for a few-minute end-to-end check before a full run. The recipe: Depth Anything V2 regressing
+metres directly, a SiLog-to-Charbonnier curriculum loss with a gradient term, sampling stratified by height class,
+blur and noise augmentation that simulates coarser satellite imagery, and splits by place (whole cities or 2 km
+blocks), never by tile. `kaggle/eval` and `kaggle/bench_run` score a checkpoint on the test splits and the LiDAR
+benchmark; `bench/report.py` regenerates `docs/RESULTS.md` from the result files.
+
+## Development
+
+```bash
+pip install -e ".[dev,onnx]"
+ruff check .
+pytest -q
+```
+
+CI (`.github/workflows/ci.yml`) runs lint and tests, builds the viewer and builds the Docker image.
+
+| Path | Contents |
+|---|---|
+| `depthwizard/` | package: CLI, server, pipeline, model and ONNX backend, terrain fetch, scene export, weight registry |
+| `web/` | viewer source (Vite + Three.js), built into `depthwizard/static/` |
+| `kaggle/` | data preparation, training and evaluation kernels |
+| `bench/` | LiDAR benchmark: site fetcher, scorer, robustness test, report generator |
+| `tests/` | unit and API tests |
+| `docs/` | approach, results with their source JSON, model card, handover notes |
+| `demos/` | sample inputs: GAMUS test tiles with LiDAR references, Indian Sentinel-2 scenes |
+
+## Data and licences
+
+| Source | Used for | Licence |
+|---|---|---|
+| GAMUS (HF `earthflow/GAMUS`) | main training and test set | CC-BY-4.0 |
+| NAIP imagery + USGS 3DEP LiDAR (Microsoft Planetary Computer) | rural and downtown US training tiles, benchmark | public domain |
+| IGN France and swisstopo open data | non-US training tiles | Etalab Open Licence 2.0 / swisstopo OGD |
+| LINZ LiDAR DSM/DEM and urban aerial photos | New Zealand city tiles with tall buildings | CC BY 4.0 ("Sourced from LINZ") |
+| FABDEM v1.2 | default terrain | CC BY-NC-SA 4.0 (non-commercial) |
+| Copernicus DEM GLO-30 | terrain fallback | Copernicus DEM licence (free, attribution) |
+| Depth Anything V2 | backbone | Small: Apache-2.0; Base: CC-BY-NC-4.0 |
+| OpenStreetMap (optional roof flattening) | building footprints | ODbL |
+
+No licence file is included yet for this repository's own code; choose one before redistributing.

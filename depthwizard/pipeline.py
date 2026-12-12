@@ -1,28 +1,43 @@
-"""Image → DSM pipeline.
+"""Image -> DSM pipeline.
 
-GeoTIFF  : resample to the model GSD on a metric grid → nDSM (network) + DTM (FABDEM or user DEM)
-           → optional GCP correction → absolute DSM GeoTIFF (+ nDSM, DTM, uncertainty).
-PNG/JPG  : nDSM only → relative DSM (height above local ground; datum unknown).
-Always   : a viewer scene (scene.json + float32 layers + texture).
+GeoTIFF  : resample to the model GSD on a metric grid -> nDSM (network) + DTM (FABDEM, Copernicus or user DEM)
+           -> optional GCP correction -> absolute DSM GeoTIFF (+ nDSM, DTM, uncertainty, slope).
+PNG/JPG  : nDSM only -> relative DSM (height above local ground; datum unknown).
+Always   : a viewer scene (scene.json + float32 layers + texture) and report.json.
+
+Only steps that were measured to help are on by default. Removed after measurement on held-out GAMUS tiles:
+guided-filter "edge sharpening" (MAE +2.4 to +2.8 %) and the low-texture "zero-height rule" (no gain). Removed as
+invalid: fitting scale/offset to the reference DSM and then scoring against that same reference, and a fixed
+1.44x stretch of heights above 30 m that had no measurement behind it.
 """
-import csv, json, time
+from __future__ import annotations
+
+import csv
+import json
+import logging
+import os
+import time
 from pathlib import Path
 
 import numpy as np
 import rasterio
 from rasterio.transform import Affine
-from rasterio.warp import reproject, Resampling
+from rasterio.warp import Resampling, reproject
 
+from . import __version__
+from . import model as M
 from .geo import metric_grid, read_onto_grid, write_geotiff
 from .scene import write_scene
-from . import model as M
 
-MAX_PIXELS = 400e6       # working-grid cap increased to 400 Mpx via memmap out-of-core processing
+log = logging.getLogger(__name__)
+
+MAX_PIXELS = float(os.environ.get("DEPTHWIZARD_MAX_PIXELS", 36e6))  # working grid cap (~4 x 4 km at 0.66 m)
 MAX_UPSAMPLE = 3.0      # never invent more than 3x resolution for coarse inputs
 _MODEL = None
 
 
 def get_model(progress=None):
+    """Process-wide model singleton (loading a checkpoint takes seconds and hundreds of MB)."""
     global _MODEL
     if _MODEL is None:
         _MODEL = M.HeightModel(progress=progress)
@@ -30,7 +45,7 @@ def get_model(progress=None):
 
 
 def _to_uint8_rgb(a, src=None):
-    """(C,H,W) any dtype → (H,W,3) uint8 using colour interpretation when available, 2–98 % stretch for >8-bit."""
+    """(C,H,W) any dtype -> (H,W,3) uint8 using colour interpretation when available, 2-98 % stretch for >8-bit."""
     if a.shape[0] >= 3 and src is not None:
         ci = [c.name for c in src.colorinterp]
         if all(k in ci for k in ("red", "green", "blue")):
@@ -61,7 +76,7 @@ def _read_gcps(path):
 
 
 def _gcp_correction(dsm, transform, pts):
-    """Robust correction fitted to (GCP − DSM) residuals: a constant offset (median) for fewer than 6 points,
+    """Robust correction fitted to (GCP - DSM) residuals: a constant offset (median) for fewer than 6 points,
     otherwise a plane z = a + b*x + c*y (a tilt fitted to very few points extrapolates badly)."""
     inv = ~transform
     rows = []
@@ -92,10 +107,28 @@ def _gcp_correction(dsm, transform, pts):
                       residual_rmse_after_m=float(np.sqrt(np.mean(res ** 2))))
 
 
-def process(image_path, out_dir, reference=None, dem=None, gcps=None, gsd=None, title="", progress=print, n_tta=None):
+def _slope_deg(z, gsd):
+    dy, dx = np.gradient(z, gsd, gsd)
+    return np.degrees(np.arctan(np.sqrt(dx ** 2 + dy ** 2))).astype(np.float32)
+
+
+def score(pred, ref):
+    """Pixel-pooled RMSE / MAE / bias / Pearson r over pixels valid in both (None if < 100 pixels)."""
+    v = np.isfinite(ref) & np.isfinite(pred)
+    if v.sum() < 100:
+        return None
+    e = pred[v] - ref[v]
+    return dict(rmse=float(np.sqrt((e ** 2).mean())), mae=float(np.abs(e).mean()), bias=float(e.mean()),
+                corr=float(np.corrcoef(pred[v], ref[v])[0, 1]), n_px=int(v.sum()))
+
+
+def process(image_path, out_dir, reference=None, dem=None, gcps=None, gsd=None, title="", progress=print,
+            n_tta=None, osm_footprints=False):
+    """Run the full pipeline on one image. Returns the report dict (also written to out_dir/report.json)."""
     t0 = time.time()
-    out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
-    notes, report = [], dict(input=str(Path(image_path).name))
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    notes, report = [], dict(input=str(Path(image_path).name), depthwizard=__version__)
     progress("Reading image")
     with rasterio.open(image_path) as src:
         georef = src.crs is not None and not src.transform.is_identity
@@ -107,7 +140,7 @@ def process(image_path, out_dir, reference=None, dem=None, gcps=None, gsd=None, 
             shape = (src.count, int(src.height / dec), int(src.width / dec))
             raw = src.read(out_shape=shape, resampling=Resampling.average)
             src_tr = src.transform * Affine.scale(src.width / shape[2], src.height / shape[1])
-            notes.append(f"large input ({src.width}×{src.height}) read at 1/{dec:.1f} resolution")
+            notes.append(f"large input ({src.width}x{src.height}) read at 1/{dec:.1f} resolution")
         else:
             raw = src.read()
         rgb = _to_uint8_rgb(raw, src)
@@ -117,8 +150,8 @@ def process(image_path, out_dir, reference=None, dem=None, gcps=None, gsd=None, 
     if georef:
         crs, tr0, w0, h0 = metric_grid(src_crs, src_tr, W0, H0)
         in_gsd = abs(tr0.a)
-        if crs != src_crs or not (abs(tr0.a) == abs(src_tr.a)):
-            notes.append(f"reprojected {src_crs.to_string()} → {crs.to_string()}")
+        if crs != src_crs or abs(tr0.a) != abs(src_tr.a):
+            notes.append(f"reprojected {src_crs.to_string()} -> {crs.to_string()}")
     else:
         in_gsd = float(gsd) if gsd else M.MODEL_GSD
         crs, tr0 = None, Affine(in_gsd, 0, 0, 0, -in_gsd, H0 * in_gsd)
@@ -127,39 +160,39 @@ def process(image_path, out_dir, reference=None, dem=None, gcps=None, gsd=None, 
             notes.append(f"pixel size unknown: assumed {M.MODEL_GSD} m/px")
     work_gsd = max(M.MODEL_GSD, in_gsd / MAX_UPSAMPLE)
     if in_gsd / work_gsd > 1.01:
-        notes.append(f"input {in_gsd:.2f} m/px is coarser than the model's {M.MODEL_GSD} m/px; upsampled {in_gsd / work_gsd:.1f}x")
+        notes.append(f"input {in_gsd:.2f} m/px is coarser than the model's {M.MODEL_GSD} m/px; "
+                     f"upsampled {in_gsd / work_gsd:.1f}x")
     ext_w, ext_h = W0 * in_gsd, H0 * in_gsd
     if georef:
-        l, b, r, t = rasterio.transform.array_bounds(h0, w0, tr0)
-        ext_w, ext_h = r - l, t - b
+        left, bottom, right, top = rasterio.transform.array_bounds(h0, w0, tr0)
+        ext_w, ext_h = right - left, top - bottom
     Wg, Hg = int(round(ext_w / work_gsd)), int(round(ext_h / work_gsd))
     if Wg * Hg > MAX_PIXELS:
-        f = np.sqrt(Wg * Hg / MAX_PIXELS); work_gsd *= f; Wg, Hg = int(Wg / f), int(Hg / f)
+        f = np.sqrt(Wg * Hg / MAX_PIXELS)
+        work_gsd *= f
+        Wg, Hg = int(Wg / f), int(Hg / f)
         notes.append(f"large image: processed at {work_gsd:.2f} m/px (cap {MAX_PIXELS / 1e6:.0f} Mpx)")
-    if georef:
-        tr = Affine(work_gsd, 0, l, 0, -work_gsd, t)
-    else:
-        tr = Affine(work_gsd, 0, 0, 0, -work_gsd, Hg * work_gsd)
+    tr = Affine(work_gsd, 0, left, 0, -work_gsd, top) if georef else Affine(work_gsd, 0, 0, 0, -work_gsd, Hg * work_gsd)
 
-    progress(f"Resampling to {work_gsd:.2f} m/px ({Wg}×{Hg})")
-    import os
-    grid_path = os.path.join(out_dir, 'tmp_grid.dat')
+    progress(f"Resampling to {work_gsd:.2f} m/px ({Wg}x{Hg})")
     if georef:
-        grid = np.memmap(grid_path, dtype=np.uint8, mode='w+', shape=(3, Hg, Wg))
+        grid = np.zeros((3, Hg, Wg), np.uint8)
         for i in range(3):
             reproject(np.ascontiguousarray(rgb[..., i]), grid[i], src_transform=src_tr, src_crs=src_crs,
                       dst_transform=tr, dst_crs=crs,
                       resampling=Resampling.average if in_gsd < work_gsd else Resampling.bilinear)
-        img = np.moveaxis(grid, 0, -1)
+        img = np.ascontiguousarray(np.moveaxis(grid, 0, -1))
+        del grid
     else:
         from PIL import Image
         img = np.asarray(Image.fromarray(rgb).resize((Wg, Hg), Image.BOX if in_gsd < work_gsd else Image.BICUBIC))
+    del rgb
     valid = img.max(-1) > 0 if georef else np.ones(img.shape[:2], bool)
 
     tta = n_tta or (4 if Wg * Hg <= 4e6 else 2)
-    dtm_prompt = None
+    dtm = None
     if georef:
-        progress("Fetching terrain (DEM) for geometric prompting")
+        progress("Fetching terrain (DTM)")
         from .dem import terrain
         try:
             dtm, info = terrain(tr, crs, (Hg, Wg), dem_path=dem)
@@ -171,72 +204,38 @@ def process(image_path, out_dir, reference=None, dem=None, gcps=None, gsd=None, 
                 corr, ginfo = _gcp_correction(dtm, tr, _read_gcps(gcps))
                 report["gcp"] = ginfo
                 if corr is not None:
-                    dtm = dtm + corr; notes.append(f"GCP correction: {ginfo['model']} from {ginfo['n_used']} points")
-            dtm_prompt = dtm
+                    dtm = dtm + corr
+                    notes.append(f"GCP correction: {ginfo['model']} from {ginfo['n_used']} points")
         except Exception as e:
-            notes.append(f"terrain unavailable ({type(e).__name__}); proceeding without scale prompt")
+            log.warning("terrain unavailable: %s", e)
+            notes.append(f"terrain unavailable ({type(e).__name__}); output is a relative DSM")
             report["terrain_error"] = str(e)
 
     progress("Loading height model")
     net = get_model(progress)
-    ndsm, spread = net.predict(img, n_tta=tta, dem=dtm_prompt, progress=lambda n, N: progress(f"Predicting heights: tile {n}/{N}"))
-    
-    # ---------------------------------------------------------
-    # Edge-Aware Guided Filtering to sharpen building footprints
-    # ---------------------------------------------------------
-    def guided_filter_fast(guide_rgb, src_ndsm, radius=4, eps=0.01):
-        import torch
-        import torch.nn.functional as F
-        device = net.device
-        I = torch.from_numpy(guide_rgb).to(device).float() / 255.0
-        I_gray = I.mean(dim=-1, keepdim=True).permute(2, 0, 1).unsqueeze(0)
-        p = torch.from_numpy(src_ndsm).to(device).unsqueeze(0).unsqueeze(0)
-        k = 2 * radius + 1
-        def box(x): return F.avg_pool2d(x, k, stride=1, padding=radius)
-        m_I, m_p, m_Ip = box(I_gray), box(p), box(I_gray * p)
-        cov_Ip = m_Ip - m_I * m_p
-        var_I = box(I_gray * I_gray) - m_I * m_I
-        a = cov_Ip / (var_I + eps)
-        b = m_p - a * m_I
-        q = box(a) * I_gray + box(b)
-        return q.squeeze().cpu().numpy()
-    
-    progress("Applying edge-aware filter & semantic constraints")
-    ndsm = guided_filter_fast(img, ndsm)
-    
-    # Semantic Hard-Constraint (Zero-Height Rule):
-    # Flatten areas with extremely low RGB variance (roads, bare ground) predicted < 2.5m
-    img_gray = img.mean(axis=-1)
-    # Fast local variance proxy using rolling difference
-    var_proxy = np.abs(img_gray - np.roll(img_gray, 1, axis=0)) + np.abs(img_gray - np.roll(img_gray, 1, axis=1))
-    # Threshold for "flat ground" and "low height"
-    ground_mask = (var_proxy < 5) & (ndsm < 2.5)
-    ndsm[ground_mask] = 0.0
-    
-    ndsm[~valid] = np.nan; spread[~valid] = np.nan
-    report["model"] = dict(gsd_m=work_gsd, tta_variants=tta, grid=[Wg, Hg])
+    report["model"] = dict(gsd_m=work_gsd, tta_variants=tta, grid=[Wg, Hg], **(net.info() if hasattr(net, "info") else {}))
+    ndsm, spread = net.predict(img, n_tta=tta, progress=lambda n, N: progress(f"Predicting heights: tile {n}/{N}"))
 
-    layers = {"ndsm": ndsm, "conf": spread}
-    if georef and dtm_prompt is not None:
-        dsm = dtm_prompt + ndsm
-        
-        # ICESat-2 Sparse Spaceborne LiDAR Correction (Fallback/Global Calibration)
-        from .icesat2_correction import fetch_icesat2_sparse_points, apply_icesat2_correction
+    if osm_footprints and georef:
+        progress("Fetching OpenStreetMap building footprints")
+        from .footprints import flatten_roofs
         try:
-            progress("Querying ICESat-2 global altimetry for sparse calibration")
-            i2_pts = fetch_icesat2_sparse_points([l, b, r, t], crs)
-            dsm = apply_icesat2_correction(dsm, tr, crs, i2_pts)
+            ndsm, finfo = flatten_roofs(ndsm, tr, crs)
+            report["osm_footprints"] = finfo
+            notes.append(f"OSM roof flattening (experimental, unmeasured): {finfo['buildings']} buildings")
         except Exception as e:
-            notes.append(f"ICESat-2 correction skipped: {str(e)}")
-            
-        layers.update(dtm=dtm_prompt, dsm=dsm); kind = "absolute"
-        # Calculate Slope (Degrees) for the evaluation criteria
-        dy, dx = np.gradient(dsm, work_gsd, work_gsd)
-        layers["slope"] = np.degrees(np.arctan(np.sqrt(dx**2 + dy**2))).astype(np.float32)
+            notes.append(f"OSM roof flattening skipped ({type(e).__name__})")
+
+    ndsm[~valid] = np.nan
+    spread[~valid] = np.nan
+    layers = {"ndsm": ndsm, "conf": spread}
+    if dtm is not None:
+        layers.update(dtm=dtm, dsm=dtm + ndsm)
+        kind = "absolute"
     else:
-        layers["dsm"] = ndsm; kind = "relative"
-        dy, dx = np.gradient(ndsm, work_gsd, work_gsd)
-        layers["slope"] = np.degrees(np.arctan(np.sqrt(dx**2 + dy**2))).astype(np.float32)
+        layers["dsm"] = ndsm
+        kind = "relative"
+    layers["slope"] = _slope_deg(layers["dsm"], work_gsd)
 
     if reference:
         progress("Aligning reference DSM")
@@ -247,24 +246,21 @@ def process(image_path, out_dir, reference=None, dem=None, gcps=None, gsd=None, 
                 a = s.read(1, masked=True).filled(np.nan).astype(np.float32)
             from PIL import Image
             layers["ref"] = np.array(Image.fromarray(a).resize((Wg, Hg), Image.BILINEAR))
-        v = np.isfinite(layers["ref"]) & np.isfinite(layers["dsm"])
-        if v.sum() > 100:
-            e = layers["dsm"][v] - layers["ref"][v]
-            report["vs_reference"] = dict(rmse=float(np.sqrt((e ** 2).mean())), mae=float(np.abs(e).mean()),
-                                          bias=float(e.mean()), corr=float(np.corrcoef(layers["dsm"][v], layers["ref"][v])[0, 1]),
-                                          n_px=int(v.sum()))
+        s = score(layers["dsm"], layers["ref"])
+        if s:
+            report["vs_reference"] = s
 
     progress("Writing GeoTIFFs")
     downloads = []
     for name, label in (("dsm", "DSM (absolute, m)" if kind == "absolute" else "Relative DSM (m above local ground)"),
-                        ("ndsm", "Above-ground height nDSM (m)"), ("dtm", "Terrain DTM (m)"), 
-                        ("conf", "Uncertainty (± m, TTA spread)"), ("slope", "Terrain Slope (Degrees)")):
+                        ("ndsm", "Above-ground height nDSM (m)"), ("dtm", "Terrain DTM (m)"),
+                        ("conf", "Uncertainty (+/- m, TTA spread)"), ("slope", "Surface slope (degrees)")):
         if name in layers:
             fn = f"{name}.tif"
             write_geotiff(out / fn, layers[name], tr, crs if georef else None, description=label)
-            downloads.append(dict(file=fn, label=f"{label} — GeoTIFF"))
+            downloads.append(dict(file=fn, label=f"{label} - GeoTIFF"))
     progress("Building 3D scene")
-    meta = write_scene(out, img, {k: v for k, v in layers.items()}, (work_gsd, work_gsd), crs=crs if georef else None,
+    meta = write_scene(out, img, layers, (work_gsd, work_gsd), crs=crs if georef else None,
                        transform=tr if georef else None, height_kind=kind, title=title or Path(image_path).stem, notes=notes)
     report.update(height_kind=kind, notes=notes, seconds=round(time.time() - t0, 1))
     json.dump(report, open(out / "report.json", "w"), indent=1)

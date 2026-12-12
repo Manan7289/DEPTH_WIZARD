@@ -1,7 +1,7 @@
 # Run the full LiDAR benchmark (bench/evaluate.py) on Kaggle so it does not load the laptop.
 # Sites come from the private dataset depthwizard-bench-sites; code from the public GitHub repo;
 # checkpoints from the training kernels mounted as inputs.
-import os, sys, glob, json, shutil, subprocess
+import os, sys, glob, shutil, subprocess
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "rasterio"], check=True)
 REPO = "/tmp/depth-wizard"  # code comes from the private dataset depthwizard-code (the repo is private)
 os.makedirs(REPO, exist_ok=True)

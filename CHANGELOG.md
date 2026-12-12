@@ -1,0 +1,41 @@
+# Changelog
+
+## 2.0.0 (December 2026)
+
+### Added
+- `depthwizard` CLI with `serve`, `process`, `export-onnx` and `weights list|download` subcommands. The old
+  `python -m depthwizard --data ... --weights ...` form still works.
+- Weight registry (`depthwizard/weights.py`): models are chosen by name (`v3a-base`, `v5-small`, `v3a-small`),
+  looked up locally, or downloaded from a GitHub release and kept only if the SHA-256 matches.
+- ONNX export and an ONNX Runtime inference backend (`--weights model.onnx`). On a GAMUS test tile the ONNX
+  output differs from PyTorch by at most 0.09 m (mean 0.003 m).
+- Docker image (non-root, health check, `/data` and `/models` volumes), `docker-compose.yml`, and GitHub Actions
+  CI for lint, tests, viewer build and Docker build.
+- HTTP API: `/api/health`, `/api/version`, `/api/models`, job listing, upload type whitelist (415), streamed size
+  limit (413), `gsd` range check (422), a bounded job history, optional CORS.
+- `v5-small` checkpoint: Small backbone trained with France and Switzerland tiles; see `docs/MODEL_CARD.md`.
+- New Zealand training set from LINZ open data (`kaggle/linz_prep`): Auckland, Wellington and Christchurch, with
+  a share of windows inside each CBD for tall buildings. CC BY 4.0.
+- Training: EMA of weights (`ema`), tall-pixel weighting for the Charbonnier loss (`charb_tall_cap`), a `seed`
+  option, and training data loaded into one preallocated array; repeated concatenation briefly held two copies.
+- `kaggle/set_owner.py` to point every kernel at one Kaggle account.
+- Experimental, opt-in roof flattening from OpenStreetMap footprints (`--osm-footprints`).
+- Tests for the API, the weight registry, kernel generation and ONNX export; `docs/MODEL_CARD.md`.
+
+### Changed
+- The default model is `v3a-base`, the best measured on GAMUS test and the LiDAR benchmark.
+- The working grid is capped at 36 megapixels (`DEPTHWIZARD_MAX_PIXELS`); larger scenes are processed at a
+  coarser pixel size instead of through a temporary memory-mapped file.
+- `report.json` records the package version and the model used.
+
+### Removed
+- Guided-filter edge sharpening and the "zero-height" rule. On 16 GAMUS test tiles both raised the error
+  (v4 model: RMSE 5.838 m raw, 5.872 m with the filter, 5.845 m with the rule).
+- The ICESat-2 correction, which was a scaffold that did not change the output.
+- The unused 4-channel / binned-height architecture, the broken `/reprocess` route, and scratch folders.
+
+### Fixed
+- `make_kernels.py` wrote unquoted string overrides (`model=Base`), which killed the generated kernel with a
+  SyntaxError. Overrides are now converted to Python literals and compiled before the kernel is pushed.
+- `tall_cap` and `oversample_tall` were silently ignored when `strat_sampling` and `charb_curriculum` were on,
+  which is why the v7 run equalled v5.

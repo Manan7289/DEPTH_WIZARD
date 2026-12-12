@@ -1,23 +1,14 @@
 """Fast tests for the geometry / fusion logic (no network, no model weights needed)."""
 import json
+
 import numpy as np
-import pytest
 import rasterio
+from conftest import FakeNet  # noqa: E402
 from rasterio.transform import from_origin
 
-from depthwizard import model as M
 from depthwizard import pipeline as P
 from depthwizard.calibrate import coarse_scale
 from depthwizard.scene import write_scene
-
-
-class FakeNet(M.HeightModel):
-    """Stands in for the network: 'height' = green channel / 10, so outputs are checkable."""
-    def __init__(self):
-        pass
-
-    def _forward(self, batch):
-        return batch[:, 1] * 25.5  # green in [0,1] -> 0..25.5 m
 
 
 def test_tiled_predict_matches_untiled_and_tta_is_consistent():

@@ -5,7 +5,7 @@
 #   CH  swisstopo swissSURFACE3D raster (DSM 0.5 m) - swissALTI3D (DTM 0.5 m), with SWISSIMAGE dop10 ortho;
 #       all three share the same 1 km LV95 tile grid; keyless STAC; free use with attribution "©swisstopo".
 # Splits are by 0.1-degree block so neighbouring tiles never straddle train/test.
-import io, json, math, os, random, time, urllib.request, urllib.error
+import json, os, random, time, urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
@@ -141,7 +141,7 @@ def gather(fn, n, workers, tag):
                     if got < n:
                         tiles.append(r); got += 1
             log(tag, got, "/", n, f"({tried} attempts, {(time.time()-T0)/60:.0f} min)")
-            if (time.time() - T0) / 60 > float(os.environ.get("WORLD_MAX_MIN", 210)): 
+            if (time.time() - T0) / 60 > float(os.environ.get("WORLD_MAX_MIN", 210)):
                 log(tag, "time budget reached"); break
     stats[tag] = dict(kept=got, attempts=tried)
 

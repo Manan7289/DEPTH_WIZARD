@@ -5,20 +5,24 @@ CFG = dict(name="small_main", model="Small", epochs=14, bs=8, accum=1, lr_enc=5e
            tall_weight=True, grad_loss=0.5, degrade=True, holdout_city=None, time_budget_h=10.5,
            n_tta_eval=800, zeroshot_baseline=True, smoke=False,
            in_size=518, tall_cap=3.0, oversample_tall=0.0, extra_naip=False,
-           extras="", strat_sampling=False, loss_mode="l1", exclude_cities="tampa")
+           extras="", strat_sampling=False, loss_mode="l1", exclude_cities="tampa",
+           charb_tall_cap=0.0, ema=0.0, seed=0)
 # exclude_cities: extra-dataset tiles from these cities are dropped (tampa: 2007 LiDAR in feet, labels 3.3x too tall)
 # extras: comma list of extra datasets mounted under /kaggle/input, each <name>_meta.json + <name>_rgb.npy + <name>_agl.npy
-#   with a per-tile "split" list (train/val/test). e.g. "naip,urban,sat". extra_naip=True is kept as an alias for "naip".
-# strat_sampling: draw tiles by height class (CHMv2 recipe) instead of uniformly.
+#   with a per-tile "split" list (train/val/test). e.g. "naip,urban,world,linz". extra_naip=True is an alias for "naip".
+# strat_sampling: draw tiles by height class (CHMv2 recipe) instead of uniformly. oversample_tall > 0 multiplies on top.
 # loss_mode: "l1" (weighted L1 + optional gradient loss) or "charb_curriculum" (SiLog -> Charbonnier + ramped gradient loss).
+# charb_tall_cap: in charb_curriculum, weight the Charbonnier term by 1 + clamp(h / 10 m, 0, cap). 0 = off (v3a..v7
+#   behaviour; tall_weight/tall_cap only ever applied to loss_mode "l1", which is why v7 reproduced v5 exactly).
+# ema: exponential moving average of the weights (e.g. 0.999); the EMA copy is validated, selected and saved. 0 = off.
 #@CFG@
 
-import os, json, time, math, random, glob, traceback
+import os, json, time, math, random, glob, traceback, copy
 import numpy as np, torch, torch.nn.functional as F
 from transformers import AutoModelForDepthEstimation
 
 T0 = time.time(); OUT = "/kaggle/working"; dev = "cuda"
-torch.manual_seed(0); np.random.seed(0); random.seed(0)
+torch.manual_seed(CFG["seed"]); np.random.seed(CFG["seed"]); random.seed(CFG["seed"])
 def log(*a): print(f"[{(time.time()-T0)/60:6.1f}m]", *a, flush=True)
 R = dict(cfg=CFG, gpu=torch.cuda.get_device_name(0))
 def save(): json.dump(R, open(f"{OUT}/results.json", "w"), indent=1, default=float)
@@ -38,11 +42,17 @@ def load(split, cities=None, exclude=None, ram=True):
     return ids, X, Y, C, keep
 
 hc = CFG["holdout_city"]
-tr_ids, Xtr, Ytr, _ = load("train", exclude=hc)
 va_ids, Xva, Yva, _ = load("val", exclude=hc)
 if CFG["smoke"]:  # quick end-to-end check of the whole script on a few tiles
-    tr_ids, Xtr, Ytr = tr_ids[:64], Xtr[:64], Ytr[:64]; va_ids, Xva, Yva = va_ids[:32], Xva[:32], Yva[:32]
-# optional extra datasets (region/city-level splits made by their prep kernels)
+    va_ids, Xva, Yva = va_ids[:32], Xva[:32], Yva[:32]
+# Training pool = GAMUS train + every extra dataset's train split. Index everything first, then fill ONE
+# preallocated array: concatenating ~10 GB arrays dataset by dataset doubled peak RAM and limited how much
+# extra data fit in a Kaggle session.
+_, Xg, Yg, _, keep_g = load("train", exclude=hc, ram=False)
+tr_ids = [META["splits"]["train"]["ids"][k] for k in keep_g]
+if CFG["smoke"]:
+    keep_g, tr_ids = keep_g[:64], tr_ids[:64]
+sources = [(Xg, Yg, np.asarray(keep_g))]
 EXTRA_VAL, EXTRA_TEST = {}, {}
 _extras = [e for e in CFG["extras"].split(",") if e] + (["naip"] if CFG["extra_naip"] and "naip" not in CFG["extras"] else [])
 for name in _extras:
@@ -53,11 +63,19 @@ for name in _extras:
         if t.get("city") in bad: sp[i] = "excluded"
     Xe = np.load(f"{ED}/{name}_rgb.npy", mmap_mode="r"); Ye = np.load(f"{ED}/{name}_agl.npy", mmap_mode="r")
     itr, iva, ite = [np.flatnonzero(sp == k) for k in ("train", "val", "test")]
-    Xtr = np.concatenate([Xtr, Xe[itr]]); Ytr = np.concatenate([Ytr, Ye[itr]])
+    if CFG["smoke"]: itr, iva, ite = itr[:16], iva[:8], ite[:8]
+    sources.append((Xe, Ye, itr))
     tr_ids = tr_ids + [f"{name.upper()}_{i}" for i in itr]
     if len(iva): EXTRA_VAL[name] = (np.asarray(Xe[iva]), np.asarray(Ye[iva]))
     if len(ite): EXTRA_TEST[name] = (np.asarray(Xe[ite]), np.asarray(Ye[ite]))
     R[f"extra_{name}"] = dict(train_tiles=len(itr), val_tiles=len(iva), test_tiles=len(ite))
+_n = sum(len(ix) for _, _, ix in sources)
+Xtr = np.empty((_n,) + Xg.shape[1:], np.uint8); Ytr = np.empty((_n,) + Yg.shape[1:], Yg.dtype)
+_o = 0
+for Xs, Ys, ix in sources:
+    for k in range(0, len(ix), 256):  # chunked copy keeps the memmap read-ahead bounded
+        c = ix[k:k + 256]; Xtr[_o:_o + len(c)] = Xs[c]; Ytr[_o:_o + len(c)] = Ys[c]; _o += len(c)
+del sources, Xg, Yg
 R["n_train"], R["n_val"] = len(tr_ids), len(va_ids)
 R["train_cities"] = sorted({i.split("_")[0] for i in tr_ids}); log("train", Xtr.shape, "val", Xva.shape, R["train_cities"]); save()
 
@@ -106,7 +124,7 @@ def grad_loss(p, y, valid, scales=4):
     for s in range(scales):
         if s:
             p = F.avg_pool2d(p[:, None], 2)[:, 0]; y = F.avg_pool2d(torch.nan_to_num(y)[:, None] * valid[:, None], 2)[:, 0]
-            valid = F.avg_pool2d(valid[:, None].float(), 2)[:, 0] > 0.99;
+            valid = F.avg_pool2d(valid[:, None].float(), 2)[:, 0] > 0.99
         d = torch.where(valid, p - torch.nan_to_num(y), torch.zeros_like(p))
         gx = (d[:, :, 1:] - d[:, :, :-1]).abs() * (valid[:, :, 1:] & valid[:, :, :-1])
         gy = (d[:, 1:] - d[:, :-1]).abs() * (valid[:, 1:] & valid[:, :-1])
@@ -125,7 +143,8 @@ def loss_fn(p, y):
         lp, ly = torch.log1p(p.clamp(min=0)), torch.log1p(yv.clamp(min=0))
         d = (lp - ly) * vm; n = vm.sum().clamp(min=1)
         silog = torch.sqrt(((d ** 2).sum() / n - 0.85 * (d.sum() / n) ** 2).clamp(min=1e-8)) * 10
-        charb = (torch.sqrt((p - yv) ** 2 + 1e-2) * vm).sum() / n
+        wc = vm * (1 + (yv / 10).clamp(0, CFG["charb_tall_cap"])) if CFG["charb_tall_cap"] > 0 else vm
+        charb = (torch.sqrt((p - yv) ** 2 + 1e-2) * wc).sum() / wc.sum().clamp(min=1)
         return (1 - t) * silog + t * charb + 0.075 * t * grad_loss(p, y, valid)
     w = (1 + (yv / 10).clamp(0, CFG["tall_cap"])) if CFG["tall_weight"] else torch.ones_like(yv)
     l1 = ((p - yv).abs() * w * valid).sum() / (w * valid).sum().clamp(min=1)
@@ -215,11 +234,23 @@ if CFG["strat_sampling"]:
     present = np.array([(cls == c).any() for c in range(5)]); share = share * present; share /= share.sum()
     SAMPLE_P = np.array([share[c] / (cls == c).sum() for c in cls]); SAMPLE_P /= SAMPLE_P.sum()
     R["strat_sampling"] = dict(tiles_per_class=[int((cls == c).sum()) for c in range(5)], share=share.tolist())
-if CFG["oversample_tall"] > 0 and SAMPLE_P is None:
+if CFG["oversample_tall"] > 0:  # alone, or multiplied onto the height-class draw
     tall = np.array([float(np.mean(np.nan_to_num(y[::4, ::4].astype(np.float32)) > 20)) for y in Ytr])
-    SAMPLE_P = 1 + CFG["oversample_tall"] * tall / max(tall.mean(), 1e-6)  # avg-tall tile: (1+k)x, none: 1x
+    boost = 1 + CFG["oversample_tall"] * tall / max(tall.mean(), 1e-6)  # avg-tall tile: (1+k)x, none: 1x
+    SAMPLE_P = boost if SAMPLE_P is None else SAMPLE_P * boost
     SAMPLE_P = SAMPLE_P / SAMPLE_P.sum()
     R["oversample"] = dict(frac_tiles_with_tall=float((tall > 0.01).mean()), max_over_min_prob=float(SAMPLE_P.max() / SAMPLE_P.min()))
+
+EMA = None
+if CFG["ema"] > 0:  # weight EMA: smoother, usually better-generalising weights at no training cost
+    EMA = copy.deepcopy(model).eval()
+    for p_ in EMA.parameters(): p_.requires_grad_(False)
+def ema_update():
+    with torch.no_grad():
+        d = min(CFG["ema"], (1 + STEP[0]) / (10 + STEP[0]))  # warm-up: follow the raw weights early on
+        for e, m in zip(EMA.state_dict().values(), model.state_dict().values()):
+            if e.dtype.is_floating_point: e.mul_(d).add_(m.detach(), alpha=1 - d)
+            else: e.copy_(m)
 hist, best = [], (1e9, -1)
 try:
     for ep in range(CFG["epochs"]):
@@ -240,24 +271,28 @@ try:
             if (k // CFG["bs"] + 1) % CFG["accum"] == 0:
                 scaler.unscale_(opt); torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
                 scaler.step(opt); scaler.update(); opt.zero_grad(set_to_none=True); sched.step(); STEP[0] += 1
-        Pv = predict(model, Xva[va_sub]); gv = Yva[va_sub].astype(np.float32)
+                if EMA is not None: ema_update()
+        M = EMA if EMA is not None else model  # the copy that is validated, selected and shipped
+        Pv = predict(M, Xva[va_sub]); gv = Yva[va_sub].astype(np.float32)
         r = dict(ep=ep, train_loss=float(np.mean(L)), minutes=(time.time() - t_ep) / 60, **{f"val_{k}": v for k, v in pooled(Pv, gv).items()})
         if EXTRA_VAL:  # select on all domains: mean of GAMUS-val and each extra val RMSE
             doms = [r["val_rmse"]]
             for name, (xv, yv) in EXTRA_VAL.items():
-                rn = pooled(predict(model, xv), yv.astype(np.float32)); r.update({f"{name}val_{k}": v for k, v in rn.items()}); doms.append(rn["rmse"])
+                rn = pooled(predict(M, xv), yv.astype(np.float32)); r.update({f"{name}val_{k}": v for k, v in rn.items()}); doms.append(rn["rmse"])
             r["val_rmse_gamus"] = r["val_rmse"]; r["val_rmse"] = float(np.mean(doms))
         hist.append(r); R["history"] = hist; log(r)
         if r["val_rmse"] < best[0]:
-            best = (r["val_rmse"], ep); torch.save({"state_dict": {k: v.half() for k, v in model.state_dict().items()},
+            best = (r["val_rmse"], ep); torch.save({"state_dict": {k: v.half() for k, v in M.state_dict().items()},
                         "meta": dict(variant=CFG["model"], in_size=IN, tile=512, gsd_m=0.66, run=CFG["name"], epoch=ep,
-                                     val_rmse=r["val_rmse"])}, f"{OUT}/best.pt")
+                                     val_rmse=r["val_rmse"], ema=CFG["ema"], output="metres above ground (nDSM)",
+                                     normalisation=dict(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
+                                     train_sets=["gamus"] + _extras)}, f"{OUT}/best.pt")
         R["best_epoch"] = best[1]; save()
         if (time.time() - T0) / 3600 > CFG["time_budget_h"] * 0.6: log("time budget: stopping training"); break
 except Exception:
     R["train_error"] = traceback.format_exc(); save(); raise
 
-del Xtr, Ytr
+del Xtr, Ytr; EMA = None  # free the EMA copy before the evaluation passes
 sd = torch.load(f"{OUT}/best.pt")["state_dict"]; model.load_state_dict({k: v.float() for k, v in sd.items()}); model.eval()
 log("loaded best epoch", best[1])
 

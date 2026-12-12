@@ -6,7 +6,9 @@ Scene layout (all on one grid, row-major, north-up):
   <layer>.f32     raw little-endian float32 rasters (width*height), NaN = nodata
                   layers: dsm (required), ref (reference DSM), conf (uncertainty, metres), ndsm, dtm
 """
-import json, os
+import json
+import os
+
 import numpy as np
 from PIL import Image
 

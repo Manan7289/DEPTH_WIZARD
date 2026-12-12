@@ -1,0 +1,16 @@
+services:
+  depthwizard:
+    build: .
+    image: depthwizard:2.0.0
+    ports: ["8000:8000"]
+    environment:
+      DEPTHWIZARD_MODEL: v3a-base        # or v5-small / v3a-small (Apache-2.0 backbone, ~4x faster on CPU)
+      DEPTHWIZARD_THREADS: "4"
+      DEPTHWIZARD_MAX_UPLOAD_MB: "2048"
+    volumes:
+      - dw-data:/data
+      - dw-models:/models
+    restart: unless-stopped
+volumes:
+  dw-data:
+  dw-models:

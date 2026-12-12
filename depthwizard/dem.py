@@ -6,10 +6,13 @@ HTTPS with windowed COG reads. Fallback: Copernicus GLO-30 *surface* model from 
 contains buildings/forest, so adding an nDSM on top double-counts them; flagged in the output).
 A local DEM file can always be supplied instead (offline use).
 """
-import math, time
+import math
+import time
+
 import numpy as np
 from rasterio.transform import array_bounds
 from rasterio.warp import transform_bounds
+
 from .geo import read_onto_grid
 
 FABDEM = "/vsicurl/https://huggingface.co/buckets/links-ads/fabdem/resolve/tiles/{grp}/{tile}_FABDEM_V1-2.tif"
@@ -32,7 +35,8 @@ def _cop30_url(lat, lon):
 
 def _tiles(dst_transform, dst_crs, shape):
     b = transform_bounds(dst_crs, "EPSG:4326", *array_bounds(*shape, dst_transform), densify_pts=21)
-    return [(la, lo) for la in range(math.floor(b[1]), math.floor(b[3]) + 1) for lo in range(math.floor(b[0]), math.floor(b[2]) + 1)]
+    lats = range(math.floor(b[1]), math.floor(b[3]) + 1)
+    return [(la, lo) for la in lats for lo in range(math.floor(b[0]), math.floor(b[2]) + 1)]
 
 
 def _mosaic(url_fn, dst_transform, dst_crs, shape):

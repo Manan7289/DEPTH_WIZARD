@@ -6,10 +6,8 @@ sub-metre imagery the height model is built for, so these scenes mainly show ter
   python bench/fetch_s2.py --name uttarakhand_mussoorie --bbox 78.03 30.44 78.08 30.48
 """
 import argparse, json, os, sys
-import numpy as np, rasterio
-from rasterio.warp import transform_bounds
 sys.path.insert(0, os.path.dirname(__file__))
-from fetch_site import search, sign, crop  # noqa: E402
+from fetch_site import search, crop  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--name", required=True)

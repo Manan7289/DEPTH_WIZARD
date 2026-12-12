@@ -2,7 +2,7 @@
 # PNG uploads, India Sentinel-2 demos, and a Sikkim hill town from Maxar Open Data (0.37 m).
 # Inputs: depthwizard-code + depthwizard-bench-sites datasets, the GAMUS prep kernel (demo tiles) and a
 # training kernel (checkpoint). Output: scenes/ (one folder per scene) ready to copy into the app's data dir.
-import os, sys, glob, json, shutil, subprocess, urllib.request
+import os, sys, glob, json, shutil, subprocess
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "rasterio"], check=True)
 REPO = "/tmp/depth-wizard"; os.makedirs(REPO, exist_ok=True)
 src = os.path.dirname(os.path.dirname(glob.glob("/kaggle/input/**/depthwizard/pipeline.py", recursive=True)[0]))  # dataset root
@@ -16,7 +16,6 @@ os.environ["DEPTHWIZARD_WEIGHTS"] = os.environ.get("SCENE_WEIGHTS", ",".join(ck)
 os.environ.setdefault("DEPTHWIZARD_THREADS", "4")
 print("weights:", os.environ["DEPTHWIZARD_WEIGHTS"], flush=True)
 from depthwizard.pipeline import process
-from depthwizard.geo import read_onto_grid
 OUT = "/kaggle/working/scenes"; os.makedirs(OUT, exist_ok=True)
 report = {}
 

@@ -1,12 +1,14 @@
 """Georeferencing helpers: grid definition, resampling onto a grid, GeoTIFF writing."""
 import os
-for _k, _v in (("GDAL_HTTP_TIMEOUT", "60"), ("GDAL_HTTP_MAX_RETRY", "4"), ("GDAL_HTTP_RETRY_DELAY", "2"), ("GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR")):
+
+_GDAL_DEFAULTS = (("GDAL_HTTP_TIMEOUT", "60"), ("GDAL_HTTP_MAX_RETRY", "4"), ("GDAL_HTTP_RETRY_DELAY", "2"),
+                  ("GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR"))
+for _k, _v in _GDAL_DEFAULTS:
     os.environ.setdefault(_k, _v)
 import numpy as np
 import rasterio
 from rasterio.crs import CRS
-from rasterio.transform import Affine
-from rasterio.warp import reproject, Resampling, calculate_default_transform, transform_bounds
+from rasterio.warp import Resampling, calculate_default_transform, reproject, transform_bounds
 
 
 def metric_grid(src_crs, src_transform, width, height, res=None):
@@ -18,8 +20,8 @@ def metric_grid(src_crs, src_transform, width, height, res=None):
     if src_crs.is_projected:
         dst_crs = src_crs
     else:
-        l, b, r, t = rasterio.transform.array_bounds(height, width, src_transform)
-        lon, lat = (l + r) / 2, (b + t) / 2
+        w_, s_, e_, n_ = rasterio.transform.array_bounds(height, width, src_transform)
+        lon, lat = (w_ + e_) / 2, (s_ + n_) / 2
         dst_crs = CRS.from_epsg((32600 if lat >= 0 else 32700) + int((lon + 180) // 6) + 1)
     tr, w, h = calculate_default_transform(src_crs, dst_crs, width, height,
                                            *rasterio.transform.array_bounds(height, width, src_transform),

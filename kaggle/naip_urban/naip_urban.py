@@ -9,11 +9,10 @@
 #  - LiDAR tiles within 0.5 deg of any benchmark site are never used (the benchmark stays held out)
 #  - split by LiDAR tile (not by image tile): whole regions are train, val or test
 #  - quality checks drop broken catalogue entries (LiDAR DTM far from FABDEM, DSM-DTM inconsistent)
-import os, json, time, random, math, urllib.request, traceback
+import os, json, time, random, math, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np, rasterio
 from rasterio.warp import transform_bounds, reproject, Resampling
-from rasterio.windows import from_bounds
 
 for k, v in (("GDAL_HTTP_TIMEOUT", "60"), ("GDAL_HTTP_MAX_RETRY", "4"), ("GDAL_HTTP_RETRY_DELAY", "2"),
              ("GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR"), ("VSI_CACHE", "TRUE")):

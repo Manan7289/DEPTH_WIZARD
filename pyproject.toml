@@ -1,7 +1,7 @@
 [project]
 name = "depthwizard"
-version = "0.1.0"
-description = "Single-view satellite image -> DSM + interactive 3D flythrough (SIH 2026 PS SIH26175)"
+version = "2.0.0"
+description = "Single-view satellite/aerial image -> metric DSM -> interactive 3D digital twin (SIH 2026 PS SIH26175)"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
@@ -9,14 +9,19 @@ dependencies = [
   "rasterio>=1.4",
   "pillow>=10",
   "fastapi>=0.110",
-  "uvicorn>=0.29",
+  "uvicorn[standard]>=0.29",
   "python-multipart>=0.0.9",
   "torch>=2.2",
   "transformers>=4.45",
 ]
 
+[project.optional-dependencies]
+onnx = ["onnx>=1.16", "onnxruntime>=1.18"]
+train = ["scipy>=1.11", "matplotlib>=3.8", "kaggle>=1.6"]
+dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.6"]
+
 [project.scripts]
-depthwizard = "depthwizard.__main__:main"
+depthwizard = "depthwizard.cli:main"
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -27,3 +32,19 @@ include = ["depthwizard*"]
 
 [tool.setuptools.package-data]
 depthwizard = ["static/**/*", "configs/*/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 130
+target-version = "py310"
+extend-exclude = ["_attic", "web", "kaggle/train/runs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I"]
+# Kaggle kernels and benchmark scripts are single-file programs with dense one-liners on purpose
+per-file-ignores = { "kaggle/**" = ["E401", "E402", "E501", "E701", "E702", "E731", "E741", "B007", "B023", "F841", "I001"], "bench/**" = ["E401", "E402", "E501", "E701", "E702", "E731", "E741", "I001"], "depthwizard/geo.py" = ["E402"], "tests/test_core.py" = ["E402"] }
+# B008: FastAPI declares form/file parameters with File()/Form() defaults by design
+ignore = ["E702", "E731", "B008", "B905"]

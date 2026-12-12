@@ -1,21 +1,22 @@
 @echo off
-echo ========================================================
-echo DepthWizard - Standalone Deployment (SIH 2026 - SIH26175)
-echo ========================================================
-echo Checking for virtual environment...
-if not exist ".venv" (
+rem DepthWizard on Windows: creates .venv on first run, installs the package, then starts the server and opens
+rem the browser. Pass a model name or checkpoint path to override the default, e.g.  start.bat v3a-small
+setlocal
+cd /d "%~dp0"
+if not exist ".venv\Scripts\python.exe" (
     echo Creating Python virtual environment...
-    python -m venv .venv
+    python -m venv .venv || goto :error
 )
-
-echo Activating environment...
 call .venv\Scripts\activate.bat
-
-echo Installing requirements...
-pip install numpy rasterio pillow fastapi uvicorn python-multipart torch transformers
-
-echo Starting API Server and 3D Visualization Platform...
-start http://127.0.0.1:8000
-python -m depthwizard --data runs --weights weights/best.pt 
-
+if not exist ".venv\Scripts\depthwizard.exe" (
+    echo Installing DepthWizard...
+    python -m pip install -e . || goto :error
+)
+if not exist "depthwizard\static\index.html" echo Viewer not built yet: run "npm ci" then "npm run build" in web\ - needs Node 18 or newer.
+set WEIGHTS=%~1
+if "%WEIGHTS%"=="" set WEIGHTS=v3a-base
+depthwizard serve --data runs --weights %WEIGHTS%
+goto :eof
+:error
+echo Setup failed; see the messages above.
 pause

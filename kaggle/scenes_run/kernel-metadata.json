@@ -1,1 +1,19 @@
-{"id":"shikkoustic/depthwizard-scenes-run","title":"depthwizard-scenes-run","code_file":"scenes_run.py","language":"python","kernel_type":"script","is_private":true,"enable_gpu":true,"enable_internet":true,"dataset_sources":["shikkoustic/depthwizard-bench-sites","shikkoustic/depthwizard-code"],"competition_sources":[],"kernel_sources":["shikkoustic/depthwizard-gamus-prep","shikkoustic/depthwizard-train-v3a-base"]}
+{
+ "id": "manangarg7/depthwizard-scenes-run",
+ "title": "depthwizard-scenes-run",
+ "code_file": "scenes_run.py",
+ "language": "python",
+ "kernel_type": "script",
+ "is_private": true,
+ "enable_gpu": true,
+ "enable_internet": true,
+ "dataset_sources": [
+  "manangarg7/depthwizard-bench-sites",
+  "manangarg7/depthwizard-code"
+ ],
+ "competition_sources": [],
+ "kernel_sources": [
+  "manangarg7/depthwizard-gamus-prep",
+  "manangarg7/depthwizard-train-v3a-base"
+ ]
+}

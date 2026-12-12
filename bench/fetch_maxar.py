@@ -9,7 +9,7 @@ where individual buildings are invisible.
 Attribution required: "© 2023 Maxar Open Data Program (CC BY-NC 4.0)".
 """
 import argparse, json, os, urllib.request
-import numpy as np, rasterio
+import rasterio
 from rasterio.warp import transform_bounds
 from rasterio.windows import from_bounds
 

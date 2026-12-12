@@ -1,14 +1,37 @@
+# Python
 __pycache__/
 *.pyc
 .venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# Front end
 node_modules/
 web/dist/
 depthwizard/static/
+
+# Data, scenes and model artefacts (published as release assets / Kaggle outputs, never in git)
+depthwizard_data/
 bench/sites/
 runs/
 weights/
+weights_base/
+kaggle_output/
+kaggle_binned_output/
+kaggle/train/runs/
 *.pt
+*.onnx
 *.npy
 *.npz
+demos/india/sikkim_a_maxar_rgb.tif
+
+# Local scratch
+_attic/
 .DS_Store
 .claude/
+.env
+kaggle.json
+access_token

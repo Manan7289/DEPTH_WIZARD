@@ -1,14 +1,28 @@
 """Write one Kaggle kernel folder per training config:
   python make_kernels.py <name> [key=value ...] [--owner USER] [--self-prep]
 --self-prep inlines the GAMUS download/resize step (for accounts that can't mount the prep kernel's output)."""
-import json, os, sys
+import ast, json, os, sys
+
+def as_literal(v):
+    """Python source for an override value. Shells (PowerShell in particular) strip the inner quotes of
+    model='"Base"', which turned into CFG.update(model=Base, extras=naip,urban) and killed the v4_base run with a
+    SyntaxError. Anything that is not already a Python literal is now quoted as a string."""
+    try:
+        ast.literal_eval(v)
+        return v
+    except (ValueError, SyntaxError):
+        return repr(v)
+
 args = sys.argv[1:]
 owner = args[args.index("--owner") + 1] if "--owner" in args else "shikkoustic"
 self_prep = "--self-prep" in args
 args = [a for i, a in enumerate(args) if a != "--self-prep" and a != "--owner" and (i == 0 or args[i - 1] != "--owner")]
 name, overrides = args[0], dict(a.split("=", 1) for a in args[1:])
 # data kernels live on the same account that runs the training kernel (private outputs can't be shared)
-SRC = {"naip": f"{owner}/depthwizard-naip-prep", "urban": f"{owner}/depthwizard-naip-urban", "sat": f"{owner}/depthwizard-sat-prep", "world": f"{owner}/depthwizard-world-prep"}
+SRC = {"naip": f"{owner}/depthwizard-naip-prep", "urban": f"{owner}/depthwizard-naip-urban", "sat": f"{owner}/depthwizard-sat-prep",
+       "world": f"{owner}/depthwizard-world-prep", "linz": f"{owner}/depthwizard-linz-prep"}
+overrides = {k: as_literal(v) for k, v in overrides.items()}
+compile("CFG.update(" + ", ".join(f"{k}={v}" for k, v in overrides.items()) + ")", "<cfg>", "exec")  # fail here, not on Kaggle
 src = open(os.path.join(os.path.dirname(__file__), "train.py")).read()
 if self_prep:
     prep = open(os.path.join(os.path.dirname(__file__), "..", "gamus_prep", "gamus_prep.py")).read()
