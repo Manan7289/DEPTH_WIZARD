@@ -22,6 +22,11 @@
 - Training uses every visible GPU (`multi_gpu`, on by default): each batch is split across them with DataParallel,
   and gradient accumulation is traded for the extra GPUs where it divides evenly (`bs=4 accum=2` runs as
   `bs=8 accum=1` on two), so the effective batch is unchanged. The v8 runs started before this change.
+  On two T4s an epoch took 16.2 min instead of 23.3, but the first v9 run was killed for lack of host RAM
+  during its fifth epoch, after an hour without progress. A full two-GPU run has therefore not completed yet. The
+  script now builds the DataParallel wrapper once and only for training, caps glibc's malloc arenas at 2, loads
+  the extra test sets only after training, logs host RAM (`R["mem"]`) every 250 steps, and falls back to one GPU
+  if available RAM drops below 3 GB (`R["gpu_fallback"]`).
 - Training: EMA of weights (`ema`), tall-pixel weighting for the Charbonnier loss (`charb_tall_cap`), a `seed`
   option, and training data loaded into one preallocated array; repeated concatenation briefly held two copies.
 - `kaggle/set_owner.py` to point every kernel at one Kaggle account.

@@ -20,13 +20,27 @@ CFG = dict(name="small_main", model="Small", epochs=14, bs=8, accum=1, lr_enc=5e
 #   traded for the extra GPUs where it divides evenly (bs=4 accum=2 runs as bs=8 accum=1), so bs x accum is unchanged.
 #@CFG@
 
-import os, json, time, math, random, glob, traceback, copy
+import os, json, time, math, random, glob, traceback, copy, gc, ctypes
 import numpy as np, torch, torch.nn.functional as F
 from transformers import AutoModelForDepthEstimation
 
 T0 = time.time(); OUT = "/kaggle/working"; dev = "cuda"
 torch.manual_seed(CFG["seed"]); np.random.seed(CFG["seed"]); random.seed(CFG["seed"])
 def log(*a): print(f"[{(time.time()-T0)/60:6.1f}m]", *a, flush=True)
+try:  # DataParallel starts new threads on every forward; cap glibc's per-thread heaps so their memory is reused
+    ctypes.CDLL("libc.so.6").mallopt(-8, 2)  # M_ARENA_MAX = 2
+except Exception:
+    pass
+def mem():
+    """Host RAM in GB: this process's resident size and what the machine still has available (Linux /proc)."""
+    out = {}
+    for path, key, name in (("/proc/self/status", "VmRSS", "rss_gb"), ("/proc/meminfo", "MemAvailable", "avail_gb")):
+        try:
+            out[name] = round(int(next(ln for ln in open(path) if ln.startswith(key)).split()[1]) / 2**20, 2)
+        except Exception:
+            out[name] = float("nan")
+    return out
+MEM_FLOOR_GB = 3.0  # below this much available RAM, stop using the second GPU (v9 v1 was OOM-killed in epoch 5)
 R = dict(cfg=dict(CFG), gpu=torch.cuda.get_device_name(0))
 NGPU = torch.cuda.device_count() if CFG["multi_gpu"] else 1
 if NGPU > 1 and CFG["accum"] % NGPU == 0:
@@ -75,7 +89,7 @@ for name in _extras:
     sources.append((Xe, Ye, itr))
     tr_ids = tr_ids + [f"{name.upper()}_{i}" for i in itr]
     if len(iva): EXTRA_VAL[name] = (np.asarray(Xe[iva]), np.asarray(Ye[iva]))
-    if len(ite): EXTRA_TEST[name] = (np.asarray(Xe[ite]), np.asarray(Ye[ite]))
+    if len(ite): EXTRA_TEST[name] = (Xe, Ye, ite)  # read from the memmap after training: ~1.3 GB less RAM in the loop
     R[f"extra_{name}"] = dict(train_tiles=len(itr), val_tiles=len(iva), test_tiles=len(ite))
 _n = sum(len(ix) for _, _, ix in sources)
 Xtr = np.empty((_n,) + Xg.shape[1:], np.uint8); Ytr = np.empty((_n,) + Yg.shape[1:], Yg.dtype)
@@ -127,11 +141,13 @@ class _Depth(torch.nn.Module):  # DataParallel gathers tensors; the HF model ret
     def __init__(self, m): super().__init__(); self.m = m
     def forward(self, pixel_values): return self.m(pixel_values=pixel_values).predicted_depth
 
+DP = None  # one DataParallel wrapper, for the model being trained only (set before the training loop)
+
 def forward(model, xin, size):
-    # wrapper built per call: DataParallel re-replicates the weights on every forward anyway, and keeping no
-    # reference lets a freed model (the EMA copy, the zero-shot baseline) actually leave GPU memory
-    if NGPU > 1 and len(xin) > 1:
-        p = torch.nn.DataParallel(_Depth(model))(xin)[:, None]
+    # Only training batches are split across GPUs. Evaluation (EMA copy, best model, zero-shot baseline) runs on
+    # one GPU at bs 16 as in the single-GPU runs, so no extra wrappers or threads exist outside the training loop.
+    if DP is not None and model is DP.module.m and len(xin) > 1:
+        p = DP(xin)[:, None]
     else:
         p = model(pixel_values=xin).predicted_depth[:, None]
     return F.interpolate(p, size=size, mode="bilinear", align_corners=False)[:, 0]
@@ -269,6 +285,8 @@ def ema_update():
             if e.dtype.is_floating_point: e.mul_(d).add_(m.detach(), alpha=1 - d)
             else: e.copy_(m)
 hist, best = [], (1e9, -1)
+if NGPU > 1: DP = torch.nn.DataParallel(_Depth(model))
+R["mem"] = [dict(ep=-1, step=0, **mem())]; log("RAM", R["mem"][-1])
 try:
     for ep in range(CFG["epochs"]):
         model.train(); L = []; t_ep = time.time()
@@ -277,6 +295,15 @@ try:
         else:
             order = np.random.permutation(len(Xtr))
         for k in range(0, len(order) - CFG["bs"] + 1, CFG["bs"]):
+            if (k // CFG["bs"]) % 250 == 0 and k:
+                m_ = mem(); R["mem"].append(dict(ep=ep, step=k // CFG["bs"], **m_))
+                if (k // CFG["bs"]) % 1000 == 0: log("RAM", R["mem"][-1])
+                if DP is not None and m_["avail_gb"] < MEM_FLOOR_GB:  # end this epoch early, continue on one GPU
+                    log("RAM low, ending epoch early and switching to one GPU", m_)
+                    R["gpu_fallback"] = dict(ep=ep, step=k // CFG["bs"], **m_)
+                    DP = None; gc.collect(); torch.cuda.empty_cache()
+                    CFG["bs"] //= NGPU; CFG["accum"] *= NGPU; R["gpus"].update(fallback_bs=CFG["bs"], fallback_accum=CFG["accum"])
+                    break
             b = np.sort(order[k:k + CFG["bs"]])
             x = torch.from_numpy(Xtr[b]).to(dev, non_blocking=True); y = torch.from_numpy(Ytr[b].astype(np.float32)).to(dev)
             y = torch.where(torch.isfinite(y), y.clamp(min=0), y)  # the head is non-negative; ~3 % of LiDAR AGL (water) is < 0
@@ -297,6 +324,7 @@ try:
             for name, (xv, yv) in EXTRA_VAL.items():
                 rn = pooled(predict(M, xv), yv.astype(np.float32)); r.update({f"{name}val_{k}": v for k, v in rn.items()}); doms.append(rn["rmse"])
             r["val_rmse_gamus"] = r["val_rmse"]; r["val_rmse"] = float(np.mean(doms))
+        gc.collect(); r["ram"] = mem(); R["mem"].append(dict(ep=ep, step=-1, **r["ram"]))
         hist.append(r); R["history"] = hist; log(r)
         if r["val_rmse"] < best[0]:
             best = (r["val_rmse"], ep); torch.save({"state_dict": {k: v.half() for k, v in M.state_dict().items()},
@@ -309,14 +337,14 @@ try:
 except Exception:
     R["train_error"] = traceback.format_exc(); save(); raise
 
-del Xtr, Ytr; EMA = None  # free the EMA copy before the evaluation passes
+del Xtr, Ytr; EMA = None; DP = None; gc.collect()  # free the EMA copy and the GPU split before the evaluation passes
 sd = torch.load(f"{OUT}/best.pt")["state_dict"]; model.load_state_dict({k: v.float() for k, v in sd.items()}); model.eval()
 log("loaded best epoch", best[1])
 
 # full val with best model
 Pv = predict(model, Xva); R["val_full"] = pooled(Pv, Yva.astype(np.float32)); save(); del Pv
-for name, (xt, yt) in EXTRA_TEST.items():  # held-out regions / cities (never used for training or selection)
-    Pn = predict(model, xt); Gn = yt.astype(np.float32)
+for name, (Xe, Ye, ite) in EXTRA_TEST.items():  # held-out regions / cities (never used for training or selection)
+    xt = np.asarray(Xe[ite]); Pn = predict(model, xt); Gn = np.asarray(Ye[ite]).astype(np.float32)
     R[f"{name}_test"] = dict(n_tiles=len(xt), pooled=pooled(Pn, Gn), zero=pooled(np.zeros_like(Gn), Gn),
                              by_height=breakdown(Pn, Gn, None, [name] * len(Gn))["by_height"])
     log(f"{name}_test", json.dumps(R[f"{name}_test"]["pooled"])); save(); del Pn
