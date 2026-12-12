@@ -59,91 +59,133 @@ def fabdem_url(lat, lon):
     return FAB.format(g=f"{ns(la)}{ew(lo)}-{ns(la + 10)}{ew(lo + 10)}_FABDEM_V1-2", t=f"{ns(lat)}{ew(lon)}")
 
 
-CITIES = {  # downtown centres with USGS 3DEP coverage on Planetary Computer (checked 2026-09-20)
+CITIES = {  # downtown centres with USGS 3DEP coverage on Planetary Computer (re-probed 2026-12-12)
     "houston": (-95.366, 29.758), "dallas": (-96.800, 32.780), "boston": (-71.058, 42.357), "charlotte": (-80.843, 35.227),
     "nashville": (-86.781, 36.162), "kansas_city": (-94.583, 39.100), "oklahoma_city": (-97.515, 35.468),
     "salt_lake": (-111.891, 40.763), "las_vegas": (-115.172, 36.114), "austin": (-97.743, 30.268), "detroit": (-83.046, 42.331),
     "st_louis": (-90.190, 38.627), "indianapolis": (-86.158, 39.768), "milwaukee": (-87.906, 43.039), "baltimore": (-76.612, 39.290),
-    "new_orleans": (-90.071, 29.951), "tampa": (-82.458, 27.950), "jacksonville": (-81.656, 30.329), "san_diego": (-117.161, 32.716)}
+    "new_orleans": (-90.071, 29.951), "jacksonville": (-81.656, 30.329), "memphis": (-90.049, 35.149),
+    "omaha": (-95.936, 41.258), "buffalo": (-78.878, 42.886), "birmingham": (-86.809, 33.519), "el_paso": (-106.487, 31.759),
+    "corpus_christi": (-97.396, 27.800), "norfolk": (-76.287, 36.847), "madison": (-89.384, 43.074)}
+# Removed: tampa (2007 survey in vertical feet; near sea level the FABDEM ratio test cannot detect it) and san_diego
+# (DSM and DTM products disagree by hundreds of metres).
 SPLIT = {"dallas": "test", "charlotte": "test", "nashville": "val", "st_louis": "val"}
 PER_CITY = int(os.environ.get("URBAN_TILES", 110)); RADIUS_DEG = 0.02  # ~2.2 km around the centre
+if os.environ.get("URBAN_CITIES"):  # local smoke tests: a subset of cities
+    CITIES = {k: v for k, v in CITIES.items() if k in os.environ["URBAN_CITIES"].split(",")}
+
+def _bump(reasons, k, n=1):
+    reasons[k] = reasons.get(k, 0) + n
 
 def city_tiles(name):
+    """Windows drawn uniformly over the city box, each read from a LiDAR tile that fully contains it.
+    (The first version clamped windows to the edge of whichever tile the search returned first, so a city whose
+    downtown sat in another tile got the same edge strip, or open water, a hundred times.)"""
     cx, cy = CITIES[name]
-    out, reasons = [], {}
+    out, reasons, seen = [], {}, set()
     rng = random.Random(sum(map(ord, name)))  # deterministic per city
-    items = post(f"{STAC}/search", {"collections": ["3dep-lidar-dsm"], "bbox": [cx - RADIUS_DEG, cy - RADIUS_DEG, cx + RADIUS_DEG, cy + RADIUS_DEG], "limit": 20})["features"]
-    for f in items:
-        try:
-            dtm_item = get(f"{STAC}/collections/3dep-lidar-dtm/items/{f['id'].replace('-dsm-', '-dtm-')}")
-            hag_item = get(f"{STAC}/collections/3dep-lidar-hag/items/{f['id'].replace('-dsm-', '-hag-')}")
-        except Exception as e:
-            reasons["missing dtm/hag"] = reasons.get("missing dtm/hag", 0) + 1; continue
-        with rasterio.open(sign(f["assets"]["data"]["href"])) as dsm, rasterio.open(sign(dtm_item["assets"]["data"]["href"])) as dtm, \
-             rasterio.open(sign(hag_item["assets"]["data"]["href"])) as hag:
-            same_grid = dsm.transform == dtm.transform and dsm.shape == dtm.shape and hag.transform == dsm.transform and hag.shape == dsm.shape
-            def read_on(ds, win):  # read a layer on the DSM window grid (resampled if its own grid differs)
-                if same_grid:
-                    return ds.read(1, window=win, masked=True).filled(np.nan).astype(np.float32)
-                out = np.full((win.height, win.width), np.nan, np.float32)
-                reproject(rasterio.band(ds, 1), out, dst_transform=rasterio.windows.transform(win, dsm.transform), dst_crs=dsm.crs,
-                          resampling=Resampling.bilinear, src_nodata=ds.nodata, dst_nodata=np.nan)
-                return out
+    box = [cx - RADIUS_DEG, cy - RADIUS_DEG, cx + RADIUS_DEG, cy + RADIUS_DEG]
+    items = post(f"{STAC}/search", {"collections": ["3dep-lidar-dsm"], "bbox": box, "limit": 50})["features"]
+    items.sort(key=lambda f: f["properties"].get("datetime") or f["properties"].get("start_datetime") or "", reverse=True)
+    opened = {}
+
+    def layers(f):  # (dsm, dtm, hag, same_grid) for one LiDAR tile, opened once
+        if f["id"] not in opened:
+            try:
+                dtm_item = get(f"{STAC}/collections/3dep-lidar-dtm/items/{f['id'].replace('-dsm-', '-dtm-')}")
+                hag_item = get(f"{STAC}/collections/3dep-lidar-hag/items/{f['id'].replace('-dsm-', '-hag-')}")
+                ds = [rasterio.open(sign(i["assets"]["data"]["href"])) for i in (f, dtm_item, hag_item)]
+                same = all(d.transform == ds[0].transform and d.shape == ds[0].shape for d in ds[1:])
+                opened[f["id"]] = (*ds, same)
+            except Exception:
+                opened[f["id"]] = None
+        return opened[f["id"]]
+
+    def read_on(ds, win, dsm, same_grid):  # read a layer on the DSM window grid (resampled if its own grid differs)
+        if same_grid:
+            return ds.read(1, window=win, masked=True).filled(np.nan).astype(np.float32)
+        o = np.full((win.height, win.width), np.nan, np.float32)
+        reproject(rasterio.band(ds, 1), o, dst_transform=rasterio.windows.transform(win, dsm.transform), dst_crs=dsm.crs,
+                  resampling=Resampling.bilinear, src_nodata=ds.nodata, dst_nodata=np.nan)
+        return o
+
+    tries = 0
+    try:
+        while len(out) < PER_CITY and tries < PER_CITY * 10:
+            tries += 1
+            px, py = rng.uniform(box[0], box[2]), rng.uniform(box[1], box[3])
+            f = next((f for f in items if f["bbox"][0] < px < f["bbox"][2] and f["bbox"][1] < py < f["bbox"][3]), None)
+            if f is None:
+                _bump(reasons, "no lidar"); continue
+            L = layers(f)
+            if L is None:
+                _bump(reasons, "missing dtm/hag"); continue
+            dsm, dtm, hag, same_grid = L
             tile_px = int(round(S * GSD / abs(dsm.transform.a)))
-            cxy = rasterio.warp.transform("EPSG:4326", dsm.crs, [cx], [cy]); crow, ccol = dsm.index(cxy[0][0], cxy[1][0])
-            rad = int(RADIUS_DEG * 111000 / abs(dsm.transform.a))
-            tries = 0
-            while len(out) < PER_CITY and tries < PER_CITY * 4:
-                tries += 1
-                r0 = min(max(0, crow + rng.randint(-rad, rad) - tile_px // 2), dsm.height - tile_px)
-                c0 = min(max(0, ccol + rng.randint(-rad, rad) - tile_px // 2), dsm.width - tile_px)
-                win = rasterio.windows.Window(c0, r0, tile_px, tile_px)
-                a = dsm.read(1, window=win, masked=True).filled(np.nan).astype(np.float32)
-                b = read_on(dtm, win); h = read_on(hag, win)
-                if np.isnan(a).mean() > 0.01 or np.isnan(b).mean() > 0.3:
-                    reasons["nodata"] = reasons.get("nodata", 0) + 1; continue
-                wb = rasterio.windows.bounds(win, dsm.transform); wtr = rasterio.windows.transform(win, dsm.transform)
-                geo = transform_bounds(dsm.crs, "EPSG:4326", *wb)
-                fab = np.full(a.shape, np.nan, np.float32)
-                with rasterio.open(fabdem_url(math.floor((geo[1] + geo[3]) / 2), math.floor((geo[0] + geo[2]) / 2))) as fb:
-                    reproject(rasterio.band(fb, 1), fab, dst_transform=wtr, dst_crs=dsm.crs, resampling=Resampling.bilinear, dst_nodata=np.nan)
-                off = float(np.nanmedian(b - fab))
-                if np.isfinite(off) and abs(off) > 5:
-                    # some older projects store elevations in US survey feet: check the ratio before giving up
-                    ratio = float(np.nanmedian(b / np.where(np.abs(fab) > 20, fab, np.nan)))
-                    if 3.1 < ratio < 3.45:
-                        a, b, h = a / 3.2808399, b / 3.2808399, h / 3.2808399
-                        off = float(np.nanmedian(b - fab))
-                        reasons["converted from feet"] = reasons.get("converted from feet", 0) + 1
-                if not np.isfinite(off) or abs(off) > 5:
-                    reasons["DTM off FABDEM"] = reasons.get("DTM off FABDEM", 0) + 1; continue
-                # robust ground: LiDAR DTM unless it sits > 4 m above FABDEM (building remnants under towers)
-                ground = np.where(~np.isfinite(b) | (b - (fab + off) > 4), fab + off, b)  # also fill DTM holes under large roofs
-                lift = (b + h) - a
-                top = np.where(np.isfinite(lift) & (lift > 0) & (lift <= 40), b + h, a)  # same top-surface rule as the benchmark
-                top = np.where(np.isfinite(top), top, a)
-                nd = top - ground
-                if np.nanmax(nd) > 450 or (nd < -2).mean() > 0.03:
-                    reasons["implausible"] = reasons.get("implausible", 0) + 1; continue
-                naips = post(f"{STAC}/search", {"collections": ["naip"], "bbox": list(geo), "limit": 20})["features"]
-                naips = [n for n in naips if n["bbox"][0] <= geo[0] and n["bbox"][1] <= geo[1] and n["bbox"][2] >= geo[2] and n["bbox"][3] >= geo[3]]
-                if not naips:
-                    reasons["no naip"] = reasons.get("no naip", 0) + 1; continue
-                ly = int((f["properties"].get("datetime") or f["properties"].get("start_datetime") or "2018")[:4])
-                n = min(naips, key=lambda n: abs(int(n["properties"]["datetime"][:4]) - ly))
-                dst_tr = rasterio.Affine(GSD, 0, wb[0], 0, -GSD, wb[3])
-                with rasterio.open(sign(n["assets"]["image"]["href"])) as nai:
-                    rgb = np.zeros((3, S, S), np.uint8)
-                    for i in range(3):
-                        reproject(rasterio.band(nai, i + 1), rgb[i], dst_transform=dst_tr, dst_crs=dsm.crs, resampling=Resampling.average)
-                if (rgb.max(0) == 0).mean() > 0.01:
-                    continue
-                ndS = np.zeros((S, S), np.float32)
-                reproject(nd, ndS, src_transform=wtr, src_crs=dsm.crs, dst_transform=dst_tr, dst_crs=dsm.crs, resampling=Resampling.bilinear)
-                out.append((np.moveaxis(rgb, 0, -1), ndS, dict(city=name, naip=n["id"], lidar=f["id"], naip_year=int(n["properties"]["datetime"][:4]),
-                                                              lidar_year=ly, p99=float(np.nanpercentile(nd, 99)))))
-        if len(out) >= PER_CITY:
-            break
+            (x,), (y,) = rasterio.warp.transform("EPSG:4326", dsm.crs, [px], [py]); r, c = dsm.index(x, y)
+            r0, c0 = r - tile_px // 2, c - tile_px // 2
+            if r0 < 0 or c0 < 0 or r0 + tile_px > dsm.height or c0 + tile_px > dsm.width:
+                _bump(reasons, "crosses tile edge"); continue
+            key = (f["id"], r0 * 4 // tile_px, c0 * 4 // tile_px)  # at most one window per quarter-tile cell
+            if key in seen:
+                _bump(reasons, "near duplicate"); continue
+            seen.add(key)
+            win = rasterio.windows.Window(c0, r0, tile_px, tile_px)
+            a = dsm.read(1, window=win, masked=True).filled(np.nan).astype(np.float32)
+            b = read_on(dtm, win, dsm, same_grid); h = read_on(hag, win, dsm, same_grid)
+            if np.isnan(a).mean() > 0.01 or np.isnan(b).mean() > 0.3:
+                _bump(reasons, "nodata"); continue
+            wb = rasterio.windows.bounds(win, dsm.transform); wtr = rasterio.windows.transform(win, dsm.transform)
+            geo = transform_bounds(dsm.crs, "EPSG:4326", *wb)
+            fab = np.full(a.shape, np.nan, np.float32)
+            with rasterio.open(fabdem_url(math.floor((geo[1] + geo[3]) / 2), math.floor((geo[0] + geo[2]) / 2))) as fb:
+                reproject(rasterio.band(fb, 1), fab, dst_transform=wtr, dst_crs=dsm.crs, resampling=Resampling.bilinear, dst_nodata=np.nan)
+            off = float(np.nanmedian(b - fab))
+            if np.isfinite(off) and abs(off) > 5:
+                # some older projects store elevations in US survey feet: check the ratio before giving up
+                ratio = float(np.nanmedian(b / np.where(np.abs(fab) > 20, fab, np.nan)))
+                if 3.1 < ratio < 3.45:
+                    a, b, h = a / 3.2808399, b / 3.2808399, h / 3.2808399
+                    off = float(np.nanmedian(b - fab))
+                    _bump(reasons, "converted from feet")
+            if not np.isfinite(off) or abs(off) > 5:
+                _bump(reasons, "DTM off FABDEM"); continue
+            # robust ground: LiDAR DTM unless it sits > 4 m above FABDEM (building remnants under towers)
+            ground = np.where(~np.isfinite(b) | (b - (fab + off) > 4), fab + off, b)  # also fill DTM holes under large roofs
+            lift = (b + h) - a
+            top = np.where(np.isfinite(lift) & (lift > 0) & (lift <= 40), b + h, a)  # same top-surface rule as the benchmark
+            top = np.where(np.isfinite(top), top, a)
+            nd = top - ground
+            if np.nanmax(nd) > 450 or (nd < -2).mean() > 0.03:
+                _bump(reasons, "implausible"); continue
+            naips = post(f"{STAC}/search", {"collections": ["naip"], "bbox": list(geo), "limit": 20})["features"]
+            naips = [n for n in naips if n["bbox"][0] <= geo[0] and n["bbox"][1] <= geo[1] and n["bbox"][2] >= geo[2] and n["bbox"][3] >= geo[3]]
+            if not naips:
+                _bump(reasons, "no naip"); continue
+            ly = int((f["properties"].get("datetime") or f["properties"].get("start_datetime") or "2018")[:4])
+            n = min(naips, key=lambda n: abs(int(n["properties"]["datetime"][:4]) - ly))
+            dst_tr = rasterio.Affine(GSD, 0, wb[0], 0, -GSD, wb[3])
+            with rasterio.open(sign(n["assets"]["image"]["href"])) as nai:
+                rgb = np.zeros((3, S, S), np.uint8)
+                for i in range(3):
+                    reproject(rasterio.band(nai, i + 1), rgb[i], dst_transform=dst_tr, dst_crs=dsm.crs, resampling=Resampling.average)
+            if (rgb.max(0) == 0).mean() > 0.01:
+                _bump(reasons, "naip gap"); continue
+            ndS = np.zeros((S, S), np.float32)
+            reproject(nd, ndS, src_transform=wtr, src_crs=dsm.crs, dst_transform=dst_tr, dst_crs=dsm.crs, resampling=Resampling.bilinear)
+            out.append((np.moveaxis(rgb, 0, -1), ndS, dict(city=name, naip=n["id"], lidar=f["id"], naip_year=int(n["properties"]["datetime"][:4]),
+                                                          lidar_year=ly, p99=float(np.nanpercentile(nd, 99)),
+                                                          lon=round((geo[0] + geo[2]) / 2, 5), lat=round((geo[1] + geo[3]) / 2, 5))))
+    finally:
+        for L in opened.values():
+            for d in (L[:3] if L else ()):
+                d.close()
+    # city-level checks: a downtown whose windows are flat, or whose terrain mostly disagrees with FABDEM (wrong units
+    # or datum), is a broken survey; drop the whole city rather than teach the model from it
+    if out and float(np.median([t[2]["p99"] for t in out])) < 3:
+        _bump(reasons, "city dropped: flat labels", len(out)); out = []
+    if out and reasons.get("DTM off FABDEM", 0) > len(out):
+        _bump(reasons, "city dropped: units or datum", len(out)); out = []
     return name, out, reasons
 
 tiles, rej = [], {}

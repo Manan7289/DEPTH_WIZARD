@@ -114,9 +114,12 @@ ignored under `strat_sampling` + `charb_curriculum` (why the v7 run equalled v5)
   Our reference rule handles it; an independent 1 m canopy map confirmed which side was right.
 - **Pre-2010 LiDAR is often in feet** (Tampa's labels were 3.3× too tall). `naip_urban` now detects and converts,
   but always sanity-check a new city's tallest building against reality.
-- **Milwaukee's downtown labels are flat** (2019 SEWRPC LiDAR: 91 of 110 windows have a 99th-percentile height
-  under 2 m), and Tampa's 2007 survey is still in feet in the current build. `train.py` excludes both cities by
-  default (`exclude_cities`). Check each city's median p99 in `urban_meta.json` after every rebuild.
+- **`naip_urban` used to sample the wrong place.** It took the first LiDAR tile the search returned and clamped
+  random windows to its edge, so a city whose downtown sat in another tile got one edge strip (or open water)
+  over and over: Milwaukee's 110 windows were nearly all Lake Michigan, and Dallas sampled a tile next to
+  downtown. Fixed in 2.0.0: windows are drawn over the whole city box and read from the tile that contains
+  them. Tampa (vertical feet near sea level, undetectable by the FABDEM ratio) and San Diego (DSM and DTM
+  disagree) were replaced, and a city is dropped if its labels are flat or its terrain mostly fails the FABDEM check.
 
 ## 7. What to do after that (ranked by expected gain)
 

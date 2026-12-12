@@ -35,6 +35,10 @@
 - The unused 4-channel / binned-height architecture, the broken `/reprocess` route, and scratch folders.
 
 ### Fixed
+- `naip_urban` clamped random windows to the edge of the first LiDAR tile found, so many "downtown" windows
+  were repeats of one edge strip or of open water (Milwaukee, and Dallas in the test split). Windows are now
+  spread over the city and read from the tile that contains them; Tampa and San Diego (bad surveys) are
+  replaced by Memphis, Omaha, Buffalo, Birmingham, El Paso, Corpus Christi, Norfolk and Madison.
 - `make_kernels.py` wrote unquoted string overrides (`model=Base`), which killed the generated kernel with a
   SyntaxError. Overrides are now converted to Python literals and compiled before the kernel is pushed.
 - `tall_cap` and `oversample_tall` were silently ignored when `strat_sampling` and `charb_curriculum` were on,

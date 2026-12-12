@@ -5,10 +5,10 @@ CFG = dict(name="small_main", model="Small", epochs=14, bs=8, accum=1, lr_enc=5e
            tall_weight=True, grad_loss=0.5, degrade=True, holdout_city=None, time_budget_h=10.5,
            n_tta_eval=800, zeroshot_baseline=True, smoke=False,
            in_size=518, tall_cap=3.0, oversample_tall=0.0, extra_naip=False,
-           extras="", strat_sampling=False, loss_mode="l1", exclude_cities="tampa,milwaukee",
+           extras="", strat_sampling=False, loss_mode="l1", exclude_cities="tampa",
            charb_tall_cap=0.0, ema=0.0, seed=0)
-# exclude_cities: extra-dataset tiles from these cities are dropped (tampa: 2007 LiDAR in feet, labels 3.3x too tall;
-#   milwaukee: the 2019 SEWRPC tiles come out flat, median p99 0.1 m over 110 downtown windows)
+# exclude_cities: extra-dataset tiles from these cities are dropped (tampa: 2007 LiDAR in vertical feet, labels 3.3x
+#   too tall; current naip_urban builds no longer include it, the default only protects older builds)
 # extras: comma list of extra datasets mounted under /kaggle/input, each <name>_meta.json + <name>_rgb.npy + <name>_agl.npy
 #   with a per-tile "split" list (train/val/test). e.g. "naip,urban,world,linz". extra_naip=True is an alias for "naip".
 # strat_sampling: draw tiles by height class (CHMv2 recipe) instead of uniformly. oversample_tall > 0 multiplies on top.

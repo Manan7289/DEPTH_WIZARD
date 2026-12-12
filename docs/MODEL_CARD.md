@@ -59,6 +59,10 @@ different builds of these test sets, so compare rows within one generation only:
 | `v3a-small` (99 / 52 tiles) | 4.60 / 2.81 / 0.76 | 9.66 / 4.73 / 0.74 | not scored |
 | `v5-small` (357 / 220 / 161 tiles) | 3.28 / 1.43 / 0.92 | 6.26 / 3.50 / 0.77 | 4.35 / 2.28 / 0.87 |
 
+Both generations' downtown windows came from the old `naip_urban` sampler, which repeated windows along the edge
+of one LiDAR tile per city instead of covering downtown (fixed in 2.0.0, see CHANGELOG). Treat those two columns
+as "near downtown"; models trained on the rebuilt set will be scored on the rebuilt test windows.
+
 **Full pipeline vs USGS 3DEP LiDAR**, 8 US sites outside every training set, absolute DSM RMSE in metres:
 
 | Method | mean | urban | hilly | forest | sparse |
