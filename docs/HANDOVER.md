@@ -114,6 +114,9 @@ ignored under `strat_sampling` + `charb_curriculum` (why the v7 run equalled v5)
   Our reference rule handles it; an independent 1 m canopy map confirmed which side was right.
 - **Pre-2010 LiDAR is often in feet** (Tampa's labels were 3.3× too tall). `naip_urban` now detects and converts,
   but always sanity-check a new city's tallest building against reality.
+- **Milwaukee's downtown labels are flat** (2019 SEWRPC LiDAR: 91 of 110 windows have a 99th-percentile height
+  under 2 m), and Tampa's 2007 survey is still in feet in the current build. `train.py` excludes both cities by
+  default (`exclude_cities`). Check each city's median p99 in `urban_meta.json` after every rebuild.
 
 ## 7. What to do after that (ranked by expected gain)
 
