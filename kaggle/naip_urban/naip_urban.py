@@ -128,72 +128,75 @@ def city_tiles(name):
     try:
         while len(out) < PER_CITY and tries < PER_CITY * 10:
             tries += 1
-            if EXTRA:  # concentrate on the tall core: normal around the centre (sd = half the radius), clipped to the box
-                px = min(max(rng.gauss(cx, RADIUS_DEG / 2), box[0]), box[2]); py = min(max(rng.gauss(cy, RADIUS_DEG / 2), box[1]), box[3])
-            else:
-                px, py = rng.uniform(box[0], box[2]), rng.uniform(box[1], box[3])
-            f = next((f for f in items if f["bbox"][0] < px < f["bbox"][2] and f["bbox"][1] < py < f["bbox"][3]), None)
-            if f is None:
-                _bump(reasons, "no lidar"); continue
-            L = layers(f)
-            if L is None:
-                _bump(reasons, "missing dtm/hag"); continue
-            dsm, dtm, hag, same_grid = L
-            tile_px = int(round(S * GSD / abs(dsm.transform.a)))
-            (x,), (y,) = rasterio.warp.transform("EPSG:4326", dsm.crs, [px], [py]); r, c = dsm.index(x, y)
-            r0, c0 = r - tile_px // 2, c - tile_px // 2
-            if r0 < 0 or c0 < 0 or r0 + tile_px > dsm.height or c0 + tile_px > dsm.width:
-                _bump(reasons, "crosses tile edge"); continue
-            key = (f["id"], r0 * 4 // tile_px, c0 * 4 // tile_px)  # at most one window per quarter-tile cell
-            if key in seen:
-                _bump(reasons, "near duplicate"); continue
-            seen.add(key)
-            win = rasterio.windows.Window(c0, r0, tile_px, tile_px)
-            a = dsm.read(1, window=win, masked=True).filled(np.nan).astype(np.float32)
-            b = read_on(dtm, win, dsm, same_grid); h = read_on(hag, win, dsm, same_grid)
-            if np.isnan(a).mean() > 0.01 or np.isnan(b).mean() > 0.3:
-                _bump(reasons, "nodata"); continue
-            wb = rasterio.windows.bounds(win, dsm.transform); wtr = rasterio.windows.transform(win, dsm.transform)
-            geo = transform_bounds(dsm.crs, "EPSG:4326", *wb)
-            fab = np.full(a.shape, np.nan, np.float32)
-            with rasterio.open(fabdem_url(math.floor((geo[1] + geo[3]) / 2), math.floor((geo[0] + geo[2]) / 2))) as fb:
-                reproject(rasterio.band(fb, 1), fab, dst_transform=wtr, dst_crs=dsm.crs, resampling=Resampling.bilinear, dst_nodata=np.nan)
-            off = float(np.nanmedian(b - fab))
-            if np.isfinite(off) and abs(off) > 5:
-                # some older projects store elevations in US survey feet: check the ratio before giving up
-                ratio = float(np.nanmedian(b / np.where(np.abs(fab) > 20, fab, np.nan)))
-                if 3.1 < ratio < 3.45:
-                    a, b, h = a / 3.2808399, b / 3.2808399, h / 3.2808399
-                    off = float(np.nanmedian(b - fab))
-                    _bump(reasons, "converted from feet")
-            if not np.isfinite(off) or abs(off) > 5:
-                _bump(reasons, "DTM off FABDEM"); continue
-            # robust ground: LiDAR DTM unless it sits > 4 m above FABDEM (building remnants under towers)
-            ground = np.where(~np.isfinite(b) | (b - (fab + off) > 4), fab + off, b)  # also fill DTM holes under large roofs
-            lift = (b + h) - a
-            top = np.where(np.isfinite(lift) & (lift > 0) & (lift <= 40), b + h, a)  # same top-surface rule as the benchmark
-            top = np.where(np.isfinite(top), top, a)
-            nd = top - ground
-            if np.nanmax(nd) > 450 or (nd < -2).mean() > 0.03:
-                _bump(reasons, "implausible"); continue
-            naips = post(f"{STAC}/search", {"collections": ["naip"], "bbox": list(geo), "limit": 20})["features"]
-            naips = [n for n in naips if n["bbox"][0] <= geo[0] and n["bbox"][1] <= geo[1] and n["bbox"][2] >= geo[2] and n["bbox"][3] >= geo[3]]
-            if not naips:
-                _bump(reasons, "no naip"); continue
-            ly = int((f["properties"].get("datetime") or f["properties"].get("start_datetime") or "2018")[:4])
-            n = min(naips, key=lambda n: abs(int(n["properties"]["datetime"][:4]) - ly))
-            dst_tr = rasterio.Affine(GSD, 0, wb[0], 0, -GSD, wb[3])
-            with rasterio.open(sign(n["assets"]["image"]["href"])) as nai:
-                rgb = np.zeros((3, S, S), np.uint8)
-                for i in range(3):
-                    reproject(rasterio.band(nai, i + 1), rgb[i], dst_transform=dst_tr, dst_crs=dsm.crs, resampling=Resampling.average)
-            if (rgb.max(0) == 0).mean() > 0.01:
-                _bump(reasons, "naip gap"); continue
-            ndS = np.zeros((S, S), np.float32)
-            reproject(nd, ndS, src_transform=wtr, src_crs=dsm.crs, dst_transform=dst_tr, dst_crs=dsm.crs, resampling=Resampling.bilinear)
-            out.append((np.moveaxis(rgb, 0, -1), ndS, dict(city=name, naip=n["id"], lidar=f["id"], naip_year=int(n["properties"]["datetime"][:4]),
-                                                          lidar_year=ly, p99=float(np.nanpercentile(nd, 99)),
-                                                          lon=round((geo[0] + geo[2]) / 2, 5), lat=round((geo[1] + geo[3]) / 2, 5))))
+            try:  # one failed read (network, broken COG tile) skips this window instead of ending the build
+                if EXTRA:  # concentrate on the tall core: normal around the centre (sd = half the radius), clipped to the box
+                    px = min(max(rng.gauss(cx, RADIUS_DEG / 2), box[0]), box[2]); py = min(max(rng.gauss(cy, RADIUS_DEG / 2), box[1]), box[3])
+                else:
+                    px, py = rng.uniform(box[0], box[2]), rng.uniform(box[1], box[3])
+                f = next((f for f in items if f["bbox"][0] < px < f["bbox"][2] and f["bbox"][1] < py < f["bbox"][3]), None)
+                if f is None:
+                    _bump(reasons, "no lidar"); continue
+                L = layers(f)
+                if L is None:
+                    _bump(reasons, "missing dtm/hag"); continue
+                dsm, dtm, hag, same_grid = L
+                tile_px = int(round(S * GSD / abs(dsm.transform.a)))
+                (x,), (y,) = rasterio.warp.transform("EPSG:4326", dsm.crs, [px], [py]); r, c = dsm.index(x, y)
+                r0, c0 = r - tile_px // 2, c - tile_px // 2
+                if r0 < 0 or c0 < 0 or r0 + tile_px > dsm.height or c0 + tile_px > dsm.width:
+                    _bump(reasons, "crosses tile edge"); continue
+                key = (f["id"], r0 * 4 // tile_px, c0 * 4 // tile_px)  # at most one window per quarter-tile cell
+                if key in seen:
+                    _bump(reasons, "near duplicate"); continue
+                seen.add(key)
+                win = rasterio.windows.Window(c0, r0, tile_px, tile_px)
+                a = dsm.read(1, window=win, masked=True).filled(np.nan).astype(np.float32)
+                b = read_on(dtm, win, dsm, same_grid); h = read_on(hag, win, dsm, same_grid)
+                if np.isnan(a).mean() > 0.01 or np.isnan(b).mean() > 0.3:
+                    _bump(reasons, "nodata"); continue
+                wb = rasterio.windows.bounds(win, dsm.transform); wtr = rasterio.windows.transform(win, dsm.transform)
+                geo = transform_bounds(dsm.crs, "EPSG:4326", *wb)
+                fab = np.full(a.shape, np.nan, np.float32)
+                with rasterio.open(fabdem_url(math.floor((geo[1] + geo[3]) / 2), math.floor((geo[0] + geo[2]) / 2))) as fb:
+                    reproject(rasterio.band(fb, 1), fab, dst_transform=wtr, dst_crs=dsm.crs, resampling=Resampling.bilinear, dst_nodata=np.nan)
+                off = float(np.nanmedian(b - fab))
+                if np.isfinite(off) and abs(off) > 5:
+                    # some older projects store elevations in US survey feet: check the ratio before giving up
+                    ratio = float(np.nanmedian(b / np.where(np.abs(fab) > 20, fab, np.nan)))
+                    if 3.1 < ratio < 3.45:
+                        a, b, h = a / 3.2808399, b / 3.2808399, h / 3.2808399
+                        off = float(np.nanmedian(b - fab))
+                        _bump(reasons, "converted from feet")
+                if not np.isfinite(off) or abs(off) > 5:
+                    _bump(reasons, "DTM off FABDEM"); continue
+                # robust ground: LiDAR DTM unless it sits > 4 m above FABDEM (building remnants under towers)
+                ground = np.where(~np.isfinite(b) | (b - (fab + off) > 4), fab + off, b)  # also fill DTM holes under large roofs
+                lift = (b + h) - a
+                top = np.where(np.isfinite(lift) & (lift > 0) & (lift <= 40), b + h, a)  # same top-surface rule as the benchmark
+                top = np.where(np.isfinite(top), top, a)
+                nd = top - ground
+                if np.nanmax(nd) > 450 or (nd < -2).mean() > 0.03:
+                    _bump(reasons, "implausible"); continue
+                naips = post(f"{STAC}/search", {"collections": ["naip"], "bbox": list(geo), "limit": 20})["features"]
+                naips = [n for n in naips if n["bbox"][0] <= geo[0] and n["bbox"][1] <= geo[1] and n["bbox"][2] >= geo[2] and n["bbox"][3] >= geo[3]]
+                if not naips:
+                    _bump(reasons, "no naip"); continue
+                ly = int((f["properties"].get("datetime") or f["properties"].get("start_datetime") or "2018")[:4])
+                n = min(naips, key=lambda n: abs(int(n["properties"]["datetime"][:4]) - ly))
+                dst_tr = rasterio.Affine(GSD, 0, wb[0], 0, -GSD, wb[3])
+                with rasterio.open(sign(n["assets"]["image"]["href"])) as nai:
+                    rgb = np.zeros((3, S, S), np.uint8)
+                    for i in range(3):
+                        reproject(rasterio.band(nai, i + 1), rgb[i], dst_transform=dst_tr, dst_crs=dsm.crs, resampling=Resampling.average)
+                if (rgb.max(0) == 0).mean() > 0.01:
+                    _bump(reasons, "naip gap"); continue
+                ndS = np.zeros((S, S), np.float32)
+                reproject(nd, ndS, src_transform=wtr, src_crs=dsm.crs, dst_transform=dst_tr, dst_crs=dsm.crs, resampling=Resampling.bilinear)
+                out.append((np.moveaxis(rgb, 0, -1), ndS, dict(city=name, naip=n["id"], lidar=f["id"], naip_year=int(n["properties"]["datetime"][:4]),
+                                                              lidar_year=ly, p99=float(np.nanpercentile(nd, 99)),
+                                                              lon=round((geo[0] + geo[2]) / 2, 5), lat=round((geo[1] + geo[3]) / 2, 5))))
+            except Exception as e:
+                _bump(reasons, f"read error: {type(e).__name__}"); continue
     finally:
         for L in opened.values():
             for d in (L[:3] if L else ()):
