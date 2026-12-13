@@ -28,14 +28,15 @@ STAC = "https://planetarycomputer.microsoft.com/api/stac/v1"
 random.seed(0); np.random.seed(0)
 def log(*a): print(f"[{(time.time()-T0)/60:6.1f}m]", *a, flush=True)
 
-def _retry(fn, tries=4):
+def _retry(fn, tries=8):
     for k in range(tries):
         try:
             return fn()
-        except Exception:
+        except Exception as e:
             if k == tries - 1:
                 raise
-            time.sleep(2 * (k + 1))
+            # 429 Too Many Requests: back off for real (the urban2 build died after three 2-6 s retries)
+            time.sleep(min(90, 10 * 2 ** k) if getattr(e, "code", None) == 429 else 2 * (k + 1))
 
 def post(url, body):
     req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
@@ -208,7 +209,7 @@ def city_tiles(name):
     return name, out, reasons
 
 tiles, rej = [], {}
-with ThreadPoolExecutor(8) as ex:
+with ThreadPoolExecutor(4 if EXTRA else 8) as ex:
     for name, out, reasons in ex.map(city_tiles, list(CITIES)):
         tiles += out
         for k, v in reasons.items(): rej[k] = rej.get(k, 0) + v
