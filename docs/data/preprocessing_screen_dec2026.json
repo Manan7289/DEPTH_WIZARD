@@ -1,0 +1,215 @@
+{
+ "note": "v3a-base, val split, every 8th tile, tta1. Mean MAE is the unweighted mean over the five sets.",
+ "results": {
+  "none": {
+   "per_set": {
+    "gamus": {
+     "rmse": 3.382,
+     "mae": 1.515,
+     "bias": -0.202,
+     "n_px": 9961472
+    },
+    "urban": {
+     "rmse": 7.002,
+     "mae": 3.088,
+     "bias": -0.572,
+     "n_px": 7338704
+    },
+    "linz": {
+     "rmse": 3.178,
+     "mae": 1.6,
+     "bias": -0.402,
+     "n_px": 5222400
+    },
+    "naip": {
+     "rmse": 2.767,
+     "mae": 1.155,
+     "bias": 0.017,
+     "n_px": 8648460
+    },
+    "world": {
+     "rmse": 3.594,
+     "mae": 1.701,
+     "bias": -0.251,
+     "n_px": 4718592
+    }
+   },
+   "mean_mae": 1.812
+  },
+  "stretch": {
+   "per_set": {
+    "gamus": {
+     "rmse": 3.448,
+     "mae": 1.554,
+     "bias": -0.082,
+     "n_px": 9961472
+    },
+    "urban": {
+     "rmse": 6.96,
+     "mae": 3.063,
+     "bias": -0.42,
+     "n_px": 7338704
+    },
+    "linz": {
+     "rmse": 3.199,
+     "mae": 1.623,
+     "bias": -0.387,
+     "n_px": 5222400
+    },
+    "naip": {
+     "rmse": 2.636,
+     "mae": 1.183,
+     "bias": 0.111,
+     "n_px": 8648460
+    },
+    "world": {
+     "rmse": 4.383,
+     "mae": 2.066,
+     "bias": -0.856,
+     "n_px": 4718592
+    }
+   },
+   "mean_mae": 1.898
+  },
+  "grayworld": {
+   "per_set": {
+    "gamus": {
+     "rmse": 3.475,
+     "mae": 1.586,
+     "bias": -0.059,
+     "n_px": 9961472
+    },
+    "urban": {
+     "rmse": 6.997,
+     "mae": 3.078,
+     "bias": -0.601,
+     "n_px": 7338704
+    },
+    "linz": {
+     "rmse": 3.377,
+     "mae": 1.681,
+     "bias": -0.686,
+     "n_px": 5222400
+    },
+    "naip": {
+     "rmse": 2.66,
+     "mae": 1.153,
+     "bias": -0.354,
+     "n_px": 8648460
+    },
+    "world": {
+     "rmse": 3.885,
+     "mae": 1.837,
+     "bias": -0.649,
+     "n_px": 4718592
+    }
+   },
+   "mean_mae": 1.867
+  },
+  "lumstretch": {
+   "per_set": {
+    "gamus": {
+     "rmse": 3.426,
+     "mae": 1.525,
+     "bias": -0.157,
+     "n_px": 9961472
+    },
+    "urban": {
+     "rmse": 6.992,
+     "mae": 3.08,
+     "bias": -0.48,
+     "n_px": 7338704
+    },
+    "linz": {
+     "rmse": 3.05,
+     "mae": 1.574,
+     "bias": -0.126,
+     "n_px": 5222400
+    },
+    "naip": {
+     "rmse": 2.771,
+     "mae": 1.199,
+     "bias": 0.149,
+     "n_px": 8648460
+    },
+    "world": {
+     "rmse": 3.679,
+     "mae": 1.746,
+     "bias": -0.236,
+     "n_px": 4718592
+    }
+   },
+   "mean_mae": 1.825
+  },
+  "unsharp": {
+   "per_set": {
+    "gamus": {
+     "rmse": 3.425,
+     "mae": 1.539,
+     "bias": -0.167,
+     "n_px": 9961472
+    },
+    "urban": {
+     "rmse": 7.048,
+     "mae": 3.107,
+     "bias": -0.474,
+     "n_px": 7338704
+    },
+    "linz": {
+     "rmse": 3.152,
+     "mae": 1.611,
+     "bias": -0.291,
+     "n_px": 5222400
+    },
+    "naip": {
+     "rmse": 2.737,
+     "mae": 1.144,
+     "bias": -0.016,
+     "n_px": 8648460
+    },
+    "world": {
+     "rmse": 3.639,
+     "mae": 1.736,
+     "bias": -0.329,
+     "n_px": 4718592
+    }
+   },
+   "mean_mae": 1.827
+  },
+  "smooth": {
+   "per_set": {
+    "gamus": {
+     "rmse": 3.385,
+     "mae": 1.52,
+     "bias": -0.192,
+     "n_px": 9961472
+    },
+    "urban": {
+     "rmse": 6.998,
+     "mae": 3.098,
+     "bias": -0.607,
+     "n_px": 7338704
+    },
+    "linz": {
+     "rmse": 3.288,
+     "mae": 1.651,
+     "bias": -0.479,
+     "n_px": 5222400
+    },
+    "naip": {
+     "rmse": 2.751,
+     "mae": 1.157,
+     "bias": -0.011,
+     "n_px": 8648460
+    },
+    "world": {
+     "rmse": 3.606,
+     "mae": 1.721,
+     "bias": -0.259,
+     "n_px": 4718592
+    }
+   },
+   "mean_mae": 1.829
+  }
+ }
+}

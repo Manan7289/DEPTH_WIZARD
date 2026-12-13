@@ -78,7 +78,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--host", default=os.environ.get("DEPTHWIZARD_HOST", "127.0.0.1"))
     s.add_argument("--port", type=int, default=int(os.environ.get("DEPTHWIZARD_PORT", "8000")))
     s.add_argument("--no-browser", action="store_true")
-    s.add_argument("--weights", help="checkpoint path(s) or registered name (default: v3a-base)")
+    s.add_argument("--weights", help="checkpoint path(s) or registered name (default: v9-base)")
     s.set_defaults(fn=cmd_serve)
 
     p = sub.add_parser("process", help="image -> DSM GeoTIFFs + 3D scene, no UI")

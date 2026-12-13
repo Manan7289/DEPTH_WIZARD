@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 # DepthWizard: API + 3D viewer, CPU inference. Build: docker build -t depthwizard .
 # Run:   docker run -p 8000:8000 -v dw-data:/data -v dw-models:/models depthwizard
-# Model: the default checkpoint (v3a-base) is downloaded once into /models and verified by SHA-256.
-#        Offline: mount a checkpoint and set DEPTHWIZARD_WEIGHTS=/models/v3a_base.pt
+# Model: the default checkpoint (v9-base) is downloaded once into /models and verified by SHA-256.
+#        Offline: mount a checkpoint and set DEPTHWIZARD_WEIGHTS=/models/v9_base.pt
 
 FROM node:22-alpine AS viewer
 WORKDIR /src/web

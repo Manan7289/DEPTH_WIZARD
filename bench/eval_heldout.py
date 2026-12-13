@@ -96,6 +96,8 @@ def main():
     ap.add_argument("--stride", type=int, default=1, help="use every Nth tile")
     ap.add_argument("--threads", type=int, default=os.cpu_count())
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--resume", action="store_true",
+                    help="skip a set/model already scored in --out whose --save-preds file exists (restart after a stop)")
     a = ap.parse_args()
     res = json.loads(a.out.read_text()) if a.out.exists() else {}
     res.setdefault("tta", a.tta)
@@ -104,6 +106,8 @@ def main():
         label, _, path = spec.partition("=")
         model = HeightModel(path or label, threads=a.threads)
         for s, (rgb, gt, groups) in sets.items():
+            if a.resume and a.save_preds and label in res.get(s, {}) and (a.save_preds / f"{s}_{a.split}_{label}.npy").exists():
+                print(f"{label:10s} {s:6s} already done, skipped", flush=True); continue
             t0 = time.time()
             keep = np.zeros(rgb.shape[:3], np.float16) if a.save_preds else None
             r = score(model, rgb, gt, groups, a.tta, a.pre, keep)

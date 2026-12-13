@@ -1,0 +1,1433 @@
+{
+ "boulder_foothills": {
+  "terrain": "hilly",
+  "datum_offset_m": -0.44091796875,
+  "relief_m": 144.056396484375,
+  "frac_ref_from_dtm_plus_hag": 0.6995064580489342,
+  "lidar_ndsm_mean": 1.9556043148040771,
+  "pipeline": {
+   "input": "naip.tif",
+   "depthwizard": "2.0.0",
+   "terrain": {
+    "source": "FABDEM v1.2 (bare earth, EGM2008)",
+    "kind": "bare-earth",
+    "double_count_risk": false
+   },
+   "model": {
+    "gsd_m": 0.66,
+    "tta_variants": 4,
+    "grid": [
+     1298,
+     1350
+    ],
+    "files": [
+     "v8_base.pt"
+    ],
+    "backend": "torch",
+    "device": "cpu",
+    "variant": "Base",
+    "run": "v8_base"
+   },
+   "vs_reference": {
+    "rmse": 1.8624653816223145,
+    "mae": 1.1661508083343506,
+    "bias": -0.24471254646778107,
+    "corr": 0.998222267662347,
+    "n_px": 1746955
+   },
+   "height_kind": "absolute",
+   "notes": [
+    "terrain: FABDEM v1.2 (bare earth, EGM2008)"
+   ],
+   "seconds": 202.4
+  },
+  "valid": true,
+  "invalid_reason": "",
+  "coarse_calibration": {
+   "scale": 0.7119131684303284,
+   "block_corr": 0.8009409122837159,
+   "n_blocks": 32,
+   "block_m": 90.0
+  },
+  "gcp5": {
+   "n_used": 5,
+   "model": "constant",
+   "offset_m": 0.18505859375
+  },
+  "raw": {
+   "ours": {
+    "rmse": 3.692685604095459,
+    "mae": 2.0312130451202393,
+    "bias": -1.7495008707046509,
+    "corr": 0.9950862786232383,
+    "n_px": 190460
+   },
+   "ours_coarse_cal": {
+    "rmse": 4.0860676765441895,
+    "mae": 2.248095750808716,
+    "bias": -2.008115530014038,
+    "corr": 0.9942239925262341,
+    "n_px": 190460
+   },
+   "ours_5gcp": {
+    "rmse": 3.6086912155151367,
+    "mae": 1.9337856769561768,
+    "bias": -1.5644423961639404,
+    "corr": 0.9950862786232383,
+    "n_px": 190460
+   },
+   "fabdem_only": {
+    "rmse": 5.42483377456665,
+    "mae": 2.858060836791992,
+    "bias": -2.646817922592163,
+    "corr": 0.989766026185525,
+    "n_px": 190460
+   },
+   "copernicus_only": {
+    "rmse": 4.434918403625488,
+    "mae": 2.3663485050201416,
+    "bias": -2.0643677711486816,
+    "corr": 0.992796464289844,
+    "n_px": 190460
+   }
+  },
+  "datum_aligned": {
+   "ours": {
+    "rmse": 3.505362033843994,
+    "mae": 1.8488640785217285,
+    "bias": -1.3085827827453613,
+    "corr": 0.9950862786232383,
+    "n_px": 190460
+   },
+   "ours_coarse_cal": {
+    "rmse": 3.8883838653564453,
+    "mae": 2.058525323867798,
+    "bias": -1.567197561264038,
+    "corr": 0.9942239925262341,
+    "n_px": 190460
+   },
+   "ours_5gcp": {
+    "rmse": 3.6086912155151367,
+    "mae": 1.9337856769561768,
+    "bias": -1.5644423961639404,
+    "corr": 0.9950862786232383,
+    "n_px": 190460
+   },
+   "fabdem_only": {
+    "rmse": 5.223904132843018,
+    "mae": 2.66115140914917,
+    "bias": -2.205899953842163,
+    "corr": 0.989766026185525,
+    "n_px": 190460
+   },
+   "copernicus_only": {
+    "rmse": 4.24764347076416,
+    "mae": 2.2134451866149902,
+    "bias": -1.623449683189392,
+    "corr": 0.992796464289844,
+    "n_px": 190460
+   }
+  },
+  "ndsm_vs_lidar": {
+   "rmse": 2.9687981605529785,
+   "mae": 1.1192834377288818,
+   "bias": -1.0414960384368896,
+   "corr": 0.7697785303851168,
+   "n_px": 187292
+  },
+  "ndsm_zero_baseline": {
+   "rmse": 4.555054664611816,
+   "mae": 1.8486438989639282,
+   "bias": -1.8486438989639282,
+   "corr": NaN,
+   "n_px": 187292
+  },
+  "frac_px_excluded_bad_lidar_dtm": 0.01663341384017647
+ },
+ "colorado_rockies": {
+  "terrain": "hilly",
+  "datum_offset_m": -0.0733642578125,
+  "relief_m": 126.0771484375,
+  "frac_ref_from_dtm_plus_hag": 0.5579110005930519,
+  "lidar_ndsm_mean": 8.259142875671387,
+  "pipeline": {
+   "input": "naip.tif",
+   "depthwizard": "2.0.0",
+   "terrain": {
+    "source": "FABDEM v1.2 (bare earth, EGM2008)",
+    "kind": "bare-earth",
+    "double_count_risk": false
+   },
+   "model": {
+    "gsd_m": 0.66,
+    "tta_variants": 4,
+    "grid": [
+     1305,
+     1353
+    ],
+    "files": [
+     "v8_base.pt"
+    ],
+    "backend": "torch",
+    "device": "cpu",
+    "variant": "Base",
+    "run": "v8_base"
+   },
+   "vs_reference": {
+    "rmse": 3.1236939430236816,
+    "mae": 2.4117534160614014,
+    "bias": 1.1000008583068848,
+    "corr": 0.997020250656526,
+    "n_px": 1068345
+   },
+   "height_kind": "absolute",
+   "notes": [
+    "terrain: FABDEM v1.2 (bare earth, EGM2008)"
+   ],
+   "seconds": 190.7
+  },
+  "valid": true,
+  "invalid_reason": "",
+  "coarse_calibration": {
+   "scale": 0.9112998843193054,
+   "block_corr": 0.8188175902987787,
+   "n_blocks": 80,
+   "block_m": 90.0
+  },
+  "gcp5": {
+   "n_used": 5,
+   "model": "constant",
+   "offset_m": 1.17431640625
+  },
+  "raw": {
+   "ours": {
+    "rmse": 6.247973442077637,
+    "mae": 5.122452735900879,
+    "bias": -4.659893035888672,
+    "corr": 0.9956124855961626,
+    "n_px": 116456
+   },
+   "ours_coarse_cal": {
+    "rmse": 6.557701110839844,
+    "mae": 5.396952152252197,
+    "bias": -4.971362590789795,
+    "corr": 0.995382441375535,
+    "n_px": 116456
+   },
+   "ours_5gcp": {
+    "rmse": 5.428795337677002,
+    "mae": 4.422587871551514,
+    "bias": -3.485576629638672,
+    "corr": 0.9956124855961626,
+    "n_px": 116456
+   },
+   "fabdem_only": {
+    "rmse": 10.061232566833496,
+    "mae": 8.425043106079102,
+    "bias": -8.171538352966309,
+    "corr": 0.9906728544455956,
+    "n_px": 116456
+   },
+   "copernicus_only": {
+    "rmse": 6.398913383483887,
+    "mae": 5.355116367340088,
+    "bias": -4.850136756896973,
+    "corr": 0.9945585762855145,
+    "n_px": 116456
+   }
+  },
+  "datum_aligned": {
+   "ours": {
+    "rmse": 6.193450450897217,
+    "mae": 5.072896957397461,
+    "bias": -4.58652925491333,
+    "corr": 0.9956124851536566,
+    "n_px": 116456
+   },
+   "ours_coarse_cal": {
+    "rmse": 6.502260684967041,
+    "mae": 5.346065044403076,
+    "bias": -4.897998332977295,
+    "corr": 0.9953824408585973,
+    "n_px": 116456
+   },
+   "ours_5gcp": {
+    "rmse": 5.428795337677002,
+    "mae": 4.422587871551514,
+    "bias": -3.485576629638672,
+    "corr": 0.9956124855961626,
+    "n_px": 116456
+   },
+   "fabdem_only": {
+    "rmse": 10.001738548278809,
+    "mae": 8.367718696594238,
+    "bias": -8.098174095153809,
+    "corr": 0.9906728556337177,
+    "n_px": 116456
+   },
+   "copernicus_only": {
+    "rmse": 6.34348726272583,
+    "mae": 5.304754734039307,
+    "bias": -4.776772975921631,
+    "corr": 0.9945585749247842,
+    "n_px": 116456
+   }
+  },
+  "ndsm_vs_lidar": {
+   "rmse": 6.116120338439941,
+   "mae": 4.896330833435059,
+   "bias": -4.774184703826904,
+   "corr": 0.8501763786049618,
+   "n_px": 113220
+  },
+  "ndsm_zero_baseline": {
+   "rmse": 10.114428520202637,
+   "mae": 8.289135932922363,
+   "bias": -8.289135932922363,
+   "corr": NaN,
+   "n_px": 113220
+  },
+  "frac_px_excluded_bad_lidar_dtm": 0.41100579526182723
+ },
+ "denver_midrise": {
+  "terrain": "urban",
+  "datum_offset_m": 1.4796142578125,
+  "relief_m": 230.711181640625,
+  "frac_ref_from_dtm_plus_hag": 0.6523375010524544,
+  "lidar_ndsm_mean": 14.311410903930664,
+  "pipeline": {
+   "input": "naip.tif",
+   "depthwizard": "2.0.0",
+   "terrain": {
+    "source": "FABDEM v1.2 (bare earth, EGM2008)",
+    "kind": "bare-earth",
+    "double_count_risk": false
+   },
+   "model": {
+    "gsd_m": 0.66,
+    "tta_variants": 4,
+    "grid": [
+     1298,
+     1345
+    ],
+    "files": [
+     "v8_base.pt"
+    ],
+    "backend": "torch",
+    "device": "cpu",
+    "variant": "Base",
+    "run": "v8_base"
+   },
+   "vs_reference": {
+    "rmse": 20.196012496948242,
+    "mae": 11.229970932006836,
+    "bias": 2.7983720302581787,
+    "corr": 0.7294701703881215,
+    "n_px": 1741871
+   },
+   "height_kind": "absolute",
+   "notes": [
+    "terrain: FABDEM v1.2 (bare earth, EGM2008)"
+   ],
+   "seconds": 189.9
+  },
+  "valid": true,
+  "invalid_reason": "",
+  "coarse_calibration": {
+   "scale": 0.5,
+   "block_corr": 0.24104362987053585,
+   "n_blocks": 81,
+   "block_m": 90.0
+  },
+  "gcp5": {
+   "n_used": 5,
+   "model": "constant",
+   "offset_m": -0.8358154296875
+  },
+  "raw": {
+   "ours": {
+    "rmse": 21.863698959350586,
+    "mae": 11.743073463439941,
+    "bias": -1.1176358461380005,
+    "corr": 0.7194116694861353,
+    "n_px": 190032
+   },
+   "ours_coarse_cal": {
+    "rmse": 26.801908493041992,
+    "mae": 13.751625061035156,
+    "bias": -9.70573616027832,
+    "corr": 0.6856978880084136,
+    "n_px": 190032
+   },
+   "ours_5gcp": {
+    "rmse": 21.922321319580078,
+    "mae": 11.658136367797852,
+    "bias": -1.9534512758255005,
+    "corr": 0.7194116694861353,
+    "n_px": 190032
+   },
+   "fabdem_only": {
+    "rmse": 35.816505432128906,
+    "mae": 19.886661529541016,
+    "bias": -18.29379653930664,
+    "corr": 0.1613329872681665,
+    "n_px": 190032
+   },
+   "copernicus_only": {
+    "rmse": 33.717124938964844,
+    "mae": 18.01291275024414,
+    "bias": -14.32265853881836,
+    "corr": 0.21374625781814566,
+    "n_px": 190032
+   }
+  },
+  "datum_aligned": {
+   "ours": {
+    "rmse": 21.989042282104492,
+    "mae": 11.651845932006836,
+    "bias": -2.597249984741211,
+    "corr": 0.7194116694861353,
+    "n_px": 190032
+   },
+   "ours_coarse_cal": {
+    "rmse": 27.372486114501953,
+    "mae": 14.337484359741211,
+    "bias": -11.18535041809082,
+    "corr": 0.6856978880084136,
+    "n_px": 190032
+   },
+   "ours_5gcp": {
+    "rmse": 21.922321319580078,
+    "mae": 11.658136367797852,
+    "bias": -1.9534512758255005,
+    "corr": 0.7194116694861353,
+    "n_px": 190032
+   },
+   "fabdem_only": {
+    "rmse": 36.594356536865234,
+    "mae": 20.847105026245117,
+    "bias": -19.77341079711914,
+    "corr": 0.1613329872681665,
+    "n_px": 190032
+   },
+   "copernicus_only": {
+    "rmse": 34.371761322021484,
+    "mae": 18.73872947692871,
+    "bias": -15.80227279663086,
+    "corr": 0.21374625781814566,
+    "n_px": 190032
+   }
+  },
+  "ndsm_vs_lidar": {
+   "rmse": 20.25924301147461,
+   "mae": 10.511581420898438,
+   "bias": -2.207679033279419,
+   "corr": 0.6817523082215182,
+   "n_px": 134931
+  },
+  "ndsm_zero_baseline": {
+   "rmse": 31.515398025512695,
+   "mae": 15.346041679382324,
+   "bias": -15.345383644104004,
+   "corr": NaN,
+   "n_px": 134931
+  },
+  "frac_px_excluded_bad_lidar_dtm": 0.2899564283910079
+ },
+ "kansas_farmland": {
+  "terrain": "sparse",
+  "datum_offset_m": -0.282623291015625,
+  "relief_m": 14.708251953125,
+  "frac_ref_from_dtm_plus_hag": 0.5354526736750411,
+  "lidar_ndsm_mean": 3.0703561305999756,
+  "pipeline": {
+   "input": "naip.tif",
+   "depthwizard": "2.0.0",
+   "terrain": {
+    "source": "FABDEM v1.2 (bare earth, EGM2008)",
+    "kind": "bare-earth",
+    "double_count_risk": false
+   },
+   "model": {
+    "gsd_m": 0.66,
+    "tta_variants": 4,
+    "grid": [
+     1354,
+     1371
+    ],
+    "files": [
+     "v8_base.pt"
+    ],
+    "backend": "torch",
+    "device": "cpu",
+    "variant": "Base",
+    "run": "v8_base"
+   },
+   "vs_reference": {
+    "rmse": 7.510560512542725,
+    "mae": 4.930179595947266,
+    "bias": 4.64955997467041,
+    "corr": 0.3393175958341916,
+    "n_px": 1851051
+   },
+   "height_kind": "absolute",
+   "notes": [
+    "terrain: FABDEM v1.2 (bare earth, EGM2008)"
+   ],
+   "seconds": 191.0
+  },
+  "valid": true,
+  "invalid_reason": "",
+  "coarse_calibration": {
+   "scale": 0.5,
+   "block_corr": 0.906947077268981,
+   "n_blocks": 73,
+   "block_m": 90.0
+  },
+  "gcp5": {
+   "n_used": 5,
+   "model": "constant",
+   "offset_m": 0.742767333984375
+  },
+  "raw": {
+   "ours": {
+    "rmse": 4.527663707733154,
+    "mae": 3.0308008193969727,
+    "bias": 2.603538751602173,
+    "corr": 0.8096820815849445,
+    "n_px": 201910
+   },
+   "ours_coarse_cal": {
+    "rmse": 2.398507833480835,
+    "mae": 1.5665582418441772,
+    "bias": -0.07604192197322845,
+    "corr": 0.8481388035931597,
+    "n_px": 201910
+   },
+   "ours_5gcp": {
+    "rmse": 4.9919023513793945,
+    "mae": 3.485028028488159,
+    "bias": 3.3463058471679688,
+    "corr": 0.8096820815849445,
+    "n_px": 201910
+   },
+   "fabdem_only": {
+    "rmse": 5.1310834884643555,
+    "mae": 3.0347840785980225,
+    "bias": -2.7555952072143555,
+    "corr": 0.306412938364235,
+    "n_px": 201910
+   },
+   "copernicus_only": {
+    "rmse": 3.291651964187622,
+    "mae": 1.9518049955368042,
+    "bias": -1.4348515272140503,
+    "corr": 0.762774708857,
+    "n_px": 201910
+   }
+  },
+  "datum_aligned": {
+   "ours": {
+    "rmse": 4.695876598358154,
+    "mae": 3.1650190353393555,
+    "bias": 2.886162042617798,
+    "corr": 0.8096820815849445,
+    "n_px": 201910
+   },
+   "ours_coarse_cal": {
+    "rmse": 2.40618634223938,
+    "mae": 1.588576078414917,
+    "bias": 0.20658135414123535,
+    "corr": 0.8481388035931597,
+    "n_px": 201910
+   },
+   "ours_5gcp": {
+    "rmse": 4.9919023513793945,
+    "mae": 3.485028028488159,
+    "bias": 3.3463058471679688,
+    "corr": 0.8096820815849445,
+    "n_px": 201910
+   },
+   "fabdem_only": {
+    "rmse": 4.9850077629089355,
+    "mae": 2.907918691635132,
+    "bias": -2.4729721546173096,
+    "corr": 0.306412938364235,
+    "n_px": 201910
+   },
+   "copernicus_only": {
+    "rmse": 3.1786482334136963,
+    "mae": 1.8326297998428345,
+    "bias": -1.1522282361984253,
+    "corr": 0.762774708857,
+    "n_px": 201910
+   }
+  },
+  "ndsm_vs_lidar": {
+   "rmse": 3.8559277057647705,
+   "mae": 2.483851432800293,
+   "bias": 2.2889909744262695,
+   "corr": 0.8835408352577921,
+   "n_px": 201903
+  },
+  "ndsm_zero_baseline": {
+   "rmse": 5.921483039855957,
+   "mae": 3.0703561305999756,
+   "bias": -3.0703561305999756,
+   "corr": NaN,
+   "n_px": 201903
+  },
+  "frac_px_excluded_bad_lidar_dtm": 0.0006978677911742004
+ },
+ "nebraska_farmland": {
+  "terrain": "sparse",
+  "datum_offset_m": -0.498046875,
+  "relief_m": 33.88671875,
+  "frac_ref_from_dtm_plus_hag": 0.06782815304291075,
+  "lidar_ndsm_mean": 9.509689331054688,
+  "pipeline": {
+   "input": "naip.tif",
+   "depthwizard": "2.0.0",
+   "terrain": {
+    "source": "FABDEM v1.2 (bare earth, EGM2008)",
+    "kind": "bare-earth",
+    "double_count_risk": false
+   },
+   "model": {
+    "gsd_m": 0.66,
+    "tta_variants": 4,
+    "grid": [
+     1308,
+     1375
+    ],
+    "files": [
+     "v8_base.pt"
+    ],
+    "backend": "torch",
+    "device": "cpu",
+    "variant": "Base",
+    "run": "v8_base"
+   },
+   "vs_reference": {
+    "rmse": 13.236230850219727,
+    "mae": 9.844146728515625,
+    "bias": -9.558328628540039,
+    "corr": 0.6881745657347359,
+    "n_px": 1797125
+   },
+   "height_kind": "absolute",
+   "notes": [
+    "terrain: FABDEM v1.2 (bare earth, EGM2008)"
+   ],
+   "seconds": 191.9
+  },
+  "valid": false,
+  "invalid_reason": "LiDAR DSM sits 7.1 m above its own DTM on ground pixels (inconsistent products)",
+  "coarse_calibration": {
+   "scale": 0.5,
+   "block_corr": 0.1438088665920365,
+   "n_blocks": 17,
+   "block_m": 90.0
+  },
+  "gcp5": {
+   "n_used": 5,
+   "model": "constant",
+   "offset_m": 0.481048583984375
+  },
+  "raw": {
+   "ours": {
+    "rmse": 14.491921424865723,
+    "mae": 9.811321258544922,
+    "bias": -9.667896270751953,
+    "corr": 0.630112909084634,
+    "n_px": 196128
+   },
+   "ours_coarse_cal": {
+    "rmse": 14.527557373046875,
+    "mae": 9.879121780395508,
+    "bias": -9.851067543029785,
+    "corr": 0.6421731793803738,
+    "n_px": 196128
+   },
+   "ours_5gcp": {
+    "rmse": 14.175532341003418,
+    "mae": 9.37746524810791,
+    "bias": -9.186848640441895,
+    "corr": 0.630112909084634,
+    "n_px": 196128
+   },
+   "fabdem_only": {
+    "rmse": 14.625164031982422,
+    "mae": 10.046415328979492,
+    "bias": -10.034269332885742,
+    "corr": 0.6455215676323668,
+    "n_px": 196128
+   },
+   "copernicus_only": {
+    "rmse": 14.567381858825684,
+    "mae": 9.964132308959961,
+    "bias": -9.953988075256348,
+    "corr": 0.6452232682443148,
+    "n_px": 196128
+   }
+  },
+  "datum_aligned": {
+   "ours": {
+    "rmse": 14.164523124694824,
+    "mae": 9.362815856933594,
+    "bias": -9.169849395751953,
+    "corr": 0.630112909084634,
+    "n_px": 196128
+   },
+   "ours_coarse_cal": {
+    "rmse": 14.194555282592773,
+    "mae": 9.41358470916748,
+    "bias": -9.353020668029785,
+    "corr": 0.6421731793803738,
+    "n_px": 196128
+   },
+   "ours_5gcp": {
+    "rmse": 14.175532341003418,
+    "mae": 9.37746524810791,
+    "bias": -9.186848640441895,
+    "corr": 0.630112909084634,
+    "n_px": 196128
+   },
+   "fabdem_only": {
+    "rmse": 14.288050651550293,
+    "mae": 9.576189041137695,
+    "bias": -9.536222457885742,
+    "corr": 0.6455215676323668,
+    "n_px": 196128
+   },
+   "copernicus_only": {
+    "rmse": 14.231709480285645,
+    "mae": 9.488797187805176,
+    "bias": -9.455941200256348,
+    "corr": 0.6452232682443148,
+    "n_px": 196128
+   }
+  },
+  "ndsm_vs_lidar": {
+   "rmse": 14.110867500305176,
+   "mae": 9.251007080078125,
+   "bias": -9.143348693847656,
+   "corr": 0.02384217779427872,
+   "n_px": 196128
+  },
+  "ndsm_zero_baseline": {
+   "rmse": 14.262163162231445,
+   "mae": 9.509689331054688,
+   "bias": -9.509689331054688,
+   "corr": NaN,
+   "n_px": 196128
+  },
+  "frac_px_excluded_bad_lidar_dtm": 0.0
+ },
+ "pittsburgh_hills": {
+  "terrain": "urban",
+  "datum_offset_m": -3.3300018310546875,
+  "relief_m": 64.77008056640625,
+  "frac_ref_from_dtm_plus_hag": 0.7309016150886974,
+  "lidar_ndsm_mean": 11.761299133300781,
+  "pipeline": {
+   "input": "naip.tif",
+   "depthwizard": "2.0.0",
+   "terrain": {
+    "source": "FABDEM v1.2 (bare earth, EGM2008)",
+    "kind": "bare-earth",
+    "double_count_risk": false
+   },
+   "model": {
+    "gsd_m": 0.66,
+    "tta_variants": 4,
+    "grid": [
+     1300,
+     1360
+    ],
+    "files": [
+     "v8_base.pt"
+    ],
+    "backend": "torch",
+    "device": "cpu",
+    "variant": "Base",
+    "run": "v8_base"
+   },
+   "vs_reference": {
+    "rmse": 10.305763244628906,
+    "mae": 6.37438440322876,
+    "bias": 0.8885592222213745,
+    "corr": 0.8761351725686025,
+    "n_px": 1739699
+   },
+   "height_kind": "absolute",
+   "notes": [
+    "terrain: FABDEM v1.2 (bare earth, EGM2008)"
+   ],
+   "seconds": 193.4
+  },
+  "valid": true,
+  "invalid_reason": "",
+  "coarse_calibration": {
+   "scale": 0.5,
+   "block_corr": 0.562810193392268,
+   "n_blocks": 69,
+   "block_m": 90.0
+  },
+  "gcp5": {
+   "n_used": 5,
+   "model": "constant",
+   "offset_m": 2.7201995849609375
+  },
+  "raw": {
+   "ours": {
+    "rmse": 12.271613121032715,
+    "mae": 7.469119071960449,
+    "bias": -3.282294511795044,
+    "corr": 0.8722751454432955,
+    "n_px": 189827
+   },
+   "ours_coarse_cal": {
+    "rmse": 17.256704330444336,
+    "mae": 9.601794242858887,
+    "bias": -7.6026482582092285,
+    "corr": 0.8092766404036021,
+    "n_px": 189827
+   },
+   "ours_5gcp": {
+    "rmse": 11.837861061096191,
+    "mae": 6.735712051391602,
+    "bias": -0.562095046043396,
+    "corr": 0.8722751450603843,
+    "n_px": 189827
+   },
+   "fabdem_only": {
+    "rmse": 24.366037368774414,
+    "mae": 13.090291023254395,
+    "bias": -11.923057556152344,
+    "corr": 0.5034025982264035,
+    "n_px": 189827
+   },
+   "copernicus_only": {
+    "rmse": 22.568626403808594,
+    "mae": 11.888005256652832,
+    "bias": -10.057726860046387,
+    "corr": 0.5055144316128932,
+    "n_px": 184549
+   }
+  },
+  "datum_aligned": {
+   "ours": {
+    "rmse": 11.824604988098145,
+    "mae": 6.678822040557861,
+    "bias": 0.04770712926983833,
+    "corr": 0.8722751450479518,
+    "n_px": 189827
+   },
+   "ours_coarse_cal": {
+    "rmse": 16.07012939453125,
+    "mae": 8.138970375061035,
+    "bias": -4.272646427154541,
+    "corr": 0.8092766442096848,
+    "n_px": 189827
+   },
+   "ours_5gcp": {
+    "rmse": 11.837861061096191,
+    "mae": 6.735712051391602,
+    "bias": -0.562095046043396,
+    "corr": 0.8722751450603843,
+    "n_px": 189827
+   },
+   "fabdem_only": {
+    "rmse": 22.921281814575195,
+    "mae": 11.21204948425293,
+    "bias": -8.593055725097656,
+    "corr": 0.5034025982065387,
+    "n_px": 189827
+   },
+   "copernicus_only": {
+    "rmse": 21.294301986694336,
+    "mae": 10.11963939666748,
+    "bias": -6.727724552154541,
+    "corr": 0.505514431469023,
+    "n_px": 184549
+   }
+  },
+  "ndsm_vs_lidar": {
+   "rmse": 11.84444522857666,
+   "mae": 5.760947227478027,
+   "bias": -3.8539340496063232,
+   "corr": 0.886795789764384,
+   "n_px": 172544
+  },
+  "ndsm_zero_baseline": {
+   "rmse": 24.814760208129883,
+   "mae": 11.636959075927734,
+   "bias": -11.63683795928955,
+   "corr": NaN,
+   "n_px": 172544
+  },
+  "frac_px_excluded_bad_lidar_dtm": 0.10423058752680137
+ },
+ "sf_downtown": {
+  "terrain": "urban",
+  "datum_offset_m": 3.2991318702697754,
+  "relief_m": 348.659423828125,
+  "frac_ref_from_dtm_plus_hag": 0.8032059363855769,
+  "lidar_ndsm_mean": 28.544597625732422,
+  "pipeline": {
+   "input": "naip.tif",
+   "depthwizard": "2.0.0",
+   "terrain": {
+    "source": "FABDEM v1.2 (bare earth, EGM2008)",
+    "kind": "bare-earth",
+    "double_count_risk": false
+   },
+   "model": {
+    "gsd_m": 0.66,
+    "tta_variants": 4,
+    "grid": [
+     1075,
+     1184
+    ],
+    "files": [
+     "v8_base.pt"
+    ],
+    "backend": "torch",
+    "device": "cpu",
+    "variant": "Base",
+    "run": "v8_base"
+   },
+   "vs_reference": {
+    "rmse": 26.702526092529297,
+    "mae": 16.12628173828125,
+    "bias": -3.8693459033966064,
+    "corr": 0.8451950190086167,
+    "n_px": 1269979
+   },
+   "height_kind": "absolute",
+   "notes": [
+    "terrain: FABDEM v1.2 (bare earth, EGM2008)"
+   ],
+   "seconds": 109.0
+  },
+  "valid": true,
+  "invalid_reason": "",
+  "coarse_calibration": {
+   "scale": 0.5,
+   "block_corr": 0.11984544543564865,
+   "n_blocks": 56,
+   "block_m": 90.0
+  },
+  "gcp5": {
+   "n_used": 5,
+   "model": "constant",
+   "offset_m": -1.8136663436889648
+  },
+  "raw": {
+   "ours": {
+    "rmse": 29.997827529907227,
+    "mae": 18.367733001708984,
+    "bias": -9.621047973632812,
+    "corr": 0.8373179036124836,
+    "n_px": 138617
+   },
+   "ours_coarse_cal": {
+    "rmse": 42.64980697631836,
+    "mae": 25.939212799072266,
+    "bias": -21.545625686645508,
+    "corr": 0.7703641394269122,
+    "n_px": 138617
+   },
+   "ours_5gcp": {
+    "rmse": 30.627729415893555,
+    "mae": 18.792070388793945,
+    "bias": -11.434714317321777,
+    "corr": 0.8373179065091616,
+    "n_px": 138617
+   },
+   "fabdem_only": {
+    "rmse": 58.10725784301758,
+    "mae": 35.76592254638672,
+    "bias": -33.47022247314453,
+    "corr": 0.02065947497209071,
+    "n_px": 138617
+   },
+   "copernicus_only": {
+    "rmse": 57.21271514892578,
+    "mae": 35.32212448120117,
+    "bias": -31.0164852142334,
+    "corr": 0.0280945497511419,
+    "n_px": 138617
+   }
+  },
+  "datum_aligned": {
+   "ours": {
+    "rmse": 31.212757110595703,
+    "mae": 19.30202293395996,
+    "bias": -12.92017936706543,
+    "corr": 0.8373179037649509,
+    "n_px": 138617
+   },
+   "ours_coarse_cal": {
+    "rmse": 44.407814025878906,
+    "mae": 27.659591674804688,
+    "bias": -24.844758987426758,
+    "corr": 0.77036413511308,
+    "n_px": 138617
+   },
+   "ours_5gcp": {
+    "rmse": 30.627729415893555,
+    "mae": 18.792070388793945,
+    "bias": -11.434714317321777,
+    "corr": 0.8373179065091616,
+    "n_px": 138617
+   },
+   "fabdem_only": {
+    "rmse": 60.068153381347656,
+    "mae": 38.04655838012695,
+    "bias": -36.76935577392578,
+    "corr": 0.020659473970048223,
+    "n_px": 138617
+   },
+   "copernicus_only": {
+    "rmse": 59.06635284423828,
+    "mae": 37.33778381347656,
+    "bias": -34.31561279296875,
+    "corr": 0.028094547949906644,
+    "n_px": 138617
+   }
+  },
+  "ndsm_vs_lidar": {
+   "rmse": 25.700942993164062,
+   "mae": 15.41599178314209,
+   "bias": -9.862581253051758,
+   "corr": 0.8370684069378125,
+   "n_px": 103079
+  },
+  "ndsm_zero_baseline": {
+   "rmse": 49.70827102661133,
+   "mae": 30.0640811920166,
+   "bias": -30.06405258178711,
+   "corr": NaN,
+   "n_px": 103079
+  },
+  "frac_px_excluded_bad_lidar_dtm": 0.25738265912611213
+ },
+ "smoky_forest": {
+  "terrain": "forest",
+  "datum_offset_m": 0.0,
+  "relief_m": 422.6131591796875,
+  "frac_ref_from_dtm_plus_hag": 0.9999668435013263,
+  "lidar_ndsm_mean": 28.45612144470215,
+  "pipeline": {
+   "input": "naip.tif",
+   "depthwizard": "2.0.0",
+   "terrain": {
+    "source": "FABDEM v1.2 (bare earth, EGM2008)",
+    "kind": "bare-earth",
+    "double_count_risk": false
+   },
+   "model": {
+    "gsd_m": 0.66,
+    "tta_variants": 4,
+    "grid": [
+     1407,
+     1380
+    ],
+    "files": [
+     "v8_base.pt"
+    ],
+    "backend": "torch",
+    "device": "cpu",
+    "variant": "Base",
+    "run": "v8_base"
+   },
+   "vs_reference": {
+    "rmse": 10.248273849487305,
+    "mae": 8.236515045166016,
+    "bias": 6.4232497215271,
+    "corr": 0.9968736284634255,
+    "n_px": 1934685
+   },
+   "height_kind": "absolute",
+   "notes": [
+    "terrain: FABDEM v1.2 (bare earth, EGM2008)"
+   ],
+   "seconds": 194.4
+  },
+  "valid": true,
+  "invalid_reason": "",
+  "coarse_calibration": {
+   "scale": 1.0051170587539673,
+   "block_corr": 0.8835766440829805,
+   "n_blocks": 100,
+   "block_m": 90.0
+  },
+  "raw": {
+   "ours": {
+    "rmse": 11.780973434448242,
+    "mae": 10.547478675842285,
+    "bias": -10.184942245483398,
+    "corr": 0.9979596554560353,
+    "n_px": 211120
+   },
+   "ours_coarse_cal": {
+    "rmse": 11.714960098266602,
+    "mae": 10.472288131713867,
+    "bias": -10.100225448608398,
+    "corr": 0.9979508376547988,
+    "n_px": 211120
+   },
+   "fabdem_only": {
+    "rmse": 27.375144958496094,
+    "mae": 26.75083351135254,
+    "bias": -26.74070167541504,
+    "corr": 0.9982081495357608,
+    "n_px": 211120
+   },
+   "copernicus_only": {
+    "rmse": 10.811013221740723,
+    "mae": 9.919564247131348,
+    "bias": -9.531458854675293,
+    "corr": 0.9984737124603031,
+    "n_px": 211120
+   }
+  },
+  "datum_aligned": {
+   "ours": {
+    "rmse": 11.780973434448242,
+    "mae": 10.547478675842285,
+    "bias": -10.184942245483398,
+    "corr": 0.9979596554560353,
+    "n_px": 211120
+   },
+   "ours_coarse_cal": {
+    "rmse": 11.714960098266602,
+    "mae": 10.472288131713867,
+    "bias": -10.100225448608398,
+    "corr": 0.9979508376547988,
+    "n_px": 211120
+   },
+   "fabdem_only": {
+    "rmse": 27.375144958496094,
+    "mae": 26.75083351135254,
+    "bias": -26.74070167541504,
+    "corr": 0.9982081495357608,
+    "n_px": 211120
+   },
+   "copernicus_only": {
+    "rmse": 10.811013221740723,
+    "mae": 9.919564247131348,
+    "bias": -9.531458854675293,
+    "corr": 0.9984737124603031,
+    "n_px": 211120
+   }
+  },
+  "ndsm_vs_lidar": {
+   "rmse": 14.339496612548828,
+   "mae": 13.423032760620117,
+   "bias": -13.359980583190918,
+   "corr": 0.6277892188328711,
+   "n_px": 156910
+  },
+  "ndsm_zero_baseline": {
+   "rmse": 31.1707706451416,
+   "mae": 30.494232177734375,
+   "bias": -30.494232177734375,
+   "corr": NaN,
+   "n_px": 156910
+  },
+  "frac_px_excluded_bad_lidar_dtm": 0.25677339901477836
+ },
+ "texas_sparse": {
+  "terrain": "sparse",
+  "datum_offset_m": 0.333770751953125,
+  "relief_m": 13.810302734375,
+  "frac_ref_from_dtm_plus_hag": 0.18096325437655322,
+  "lidar_ndsm_mean": 0.7758116722106934,
+  "pipeline": {
+   "input": "naip.tif",
+   "depthwizard": "2.0.0",
+   "terrain": {
+    "source": "FABDEM v1.2 (bare earth, EGM2008)",
+    "kind": "bare-earth",
+    "double_count_risk": false
+   },
+   "model": {
+    "gsd_m": 0.66,
+    "tta_variants": 4,
+    "grid": [
+     1480,
+     1352
+    ],
+    "files": [
+     "v8_base.pt"
+    ],
+    "backend": "torch",
+    "device": "cpu",
+    "variant": "Base",
+    "run": "v8_base"
+   },
+   "vs_reference": {
+    "rmse": 3.0790021419525146,
+    "mae": 1.9095914363861084,
+    "bias": 1.6473666429519653,
+    "corr": 0.8700739525228026,
+    "n_px": 1999480
+   },
+   "height_kind": "absolute",
+   "notes": [
+    "terrain: FABDEM v1.2 (bare earth, EGM2008)"
+   ],
+   "seconds": 191.9
+  },
+  "valid": true,
+  "invalid_reason": "",
+  "coarse_calibration": {
+   "scale": 0.5,
+   "block_corr": 0.7248096444201144,
+   "n_blocks": 62,
+   "block_m": 90.0
+  },
+  "gcp5": {
+   "n_used": 5,
+   "model": "constant",
+   "offset_m": -0.74261474609375
+  },
+  "raw": {
+   "ours": {
+    "rmse": 3.072566270828247,
+    "mae": 1.9093117713928223,
+    "bias": 1.6466950178146362,
+    "corr": 0.8695933352858604,
+    "n_px": 218094
+   },
+   "ours_coarse_cal": {
+    "rmse": 1.4534987211227417,
+    "mae": 1.0150843858718872,
+    "bias": 0.651753306388855,
+    "corr": 0.936643725239281,
+    "n_px": 218094
+   },
+   "ours_5gcp": {
+    "rmse": 2.747074842453003,
+    "mae": 1.7406049966812134,
+    "bias": 0.9040802717208862,
+    "corr": 0.8695933352858604,
+    "n_px": 218094
+   },
+   "fabdem_only": {
+    "rmse": 1.7107877731323242,
+    "mae": 1.0790472030639648,
+    "bias": -0.343169629573822,
+    "corr": 0.8785063354864387,
+    "n_px": 218094
+   },
+   "copernicus_only": {
+    "rmse": 1.3854732513427734,
+    "mae": 0.828253984451294,
+    "bias": 0.04314582422375679,
+    "corr": 0.9190953818457562,
+    "n_px": 218094
+   }
+  },
+  "datum_aligned": {
+   "ours": {
+    "rmse": 2.9073750972747803,
+    "mae": 1.7817192077636719,
+    "bias": 1.3129242658615112,
+    "corr": 0.8695933352858604,
+    "n_px": 218094
+   },
+   "ours_coarse_cal": {
+    "rmse": 1.3375309705734253,
+    "mae": 0.922373354434967,
+    "bias": 0.3179825246334076,
+    "corr": 0.936643725239281,
+    "n_px": 218094
+   },
+   "ours_5gcp": {
+    "rmse": 2.747074842453003,
+    "mae": 1.7406049966812134,
+    "bias": 0.9040802717208862,
+    "corr": 0.8695933352858604,
+    "n_px": 218094
+   },
+   "fabdem_only": {
+    "rmse": 1.8075611591339111,
+    "mae": 1.1042307615280151,
+    "bias": -0.6769403219223022,
+    "corr": 0.8785063354864387,
+    "n_px": 218094
+   },
+   "copernicus_only": {
+    "rmse": 1.4149689674377441,
+    "mae": 0.8641704320907593,
+    "bias": -0.2906249165534973,
+    "corr": 0.9190953818457562,
+    "n_px": 218094
+   }
+  },
+  "ndsm_vs_lidar": {
+   "rmse": 2.5106632709503174,
+   "mae": 1.269675612449646,
+   "bias": 1.2140718698501587,
+   "corr": 0.8650037011444982,
+   "n_px": 218094
+  },
+  "ndsm_zero_baseline": {
+   "rmse": 1.889431357383728,
+   "mae": 0.7758116722106934,
+   "bias": -0.7758116722106934,
+   "corr": NaN,
+   "n_px": 218094
+  },
+  "frac_px_excluded_bad_lidar_dtm": 0.0
+ },
+ "vermont_forest": {
+  "terrain": "forest",
+  "datum_offset_m": 0.103057861328125,
+  "relief_m": 149.4146728515625,
+  "frac_ref_from_dtm_plus_hag": 0.4068057546318416,
+  "lidar_ndsm_mean": 7.719626426696777,
+  "pipeline": {
+   "input": "naip.tif",
+   "depthwizard": "2.0.0",
+   "terrain": {
+    "source": "FABDEM v1.2 (bare earth, EGM2008)",
+    "kind": "bare-earth",
+    "double_count_risk": false
+   },
+   "model": {
+    "gsd_m": 0.66,
+    "tta_variants": 4,
+    "grid": [
+     1254,
+     1380
+    ],
+    "files": [
+     "v8_base.pt"
+    ],
+    "backend": "torch",
+    "device": "cpu",
+    "variant": "Base",
+    "run": "v8_base"
+   },
+   "vs_reference": {
+    "rmse": 10.014656066894531,
+    "mae": 8.626030921936035,
+    "bias": 8.31748104095459,
+    "corr": 0.9892399025815591,
+    "n_px": 1727887
+   },
+   "height_kind": "absolute",
+   "notes": [
+    "terrain: FABDEM v1.2 (bare earth, EGM2008)"
+   ],
+   "seconds": 145.2
+  },
+  "valid": true,
+  "invalid_reason": "",
+  "coarse_calibration": {
+   "scale": 0.6228494048118591,
+   "block_corr": 0.8198043120242683,
+   "n_blocks": 89,
+   "block_m": 90.0
+  },
+  "gcp5": {
+   "n_used": 5,
+   "model": "constant",
+   "offset_m": -0.4495849609375
+  },
+  "raw": {
+   "ours": {
+    "rmse": 10.041322708129883,
+    "mae": 8.615323066711426,
+    "bias": 8.290765762329102,
+    "corr": 0.9888462531503964,
+    "n_px": 188370
+   },
+   "ours_coarse_cal": {
+    "rmse": 5.480424880981445,
+    "mae": 4.335949420928955,
+    "bias": 3.0282223224639893,
+    "corr": 0.9919084837421163,
+    "n_px": 188370
+   },
+   "ours_5gcp": {
+    "rmse": 9.673442840576172,
+    "mae": 8.256007194519043,
+    "bias": 7.841180324554443,
+    "corr": 0.9888462531503964,
+    "n_px": 188370
+   },
+   "fabdem_only": {
+    "rmse": 7.501273155212402,
+    "mae": 6.174992084503174,
+    "bias": -5.66263484954834,
+    "corr": 0.9915246473251365,
+    "n_px": 188370
+   },
+   "copernicus_only": {
+    "rmse": 4.918745517730713,
+    "mae": 3.930105686187744,
+    "bias": 2.9862372875213623,
+    "corr": 0.9941422303271201,
+    "n_px": 188370
+   }
+  },
+  "datum_aligned": {
+   "ours": {
+    "rmse": 9.956401824951172,
+    "mae": 8.531508445739746,
+    "bias": 8.187707901000977,
+    "corr": 0.9888462532029182,
+    "n_px": 188370
+   },
+   "ours_coarse_cal": {
+    "rmse": 5.424160003662109,
+    "mae": 4.285809516906738,
+    "bias": 2.9251644611358643,
+    "corr": 0.9919084837246323,
+    "n_px": 188370
+   },
+   "ours_5gcp": {
+    "rmse": 9.673442840576172,
+    "mae": 8.256007194519043,
+    "bias": 7.841180324554443,
+    "corr": 0.9888462531503964,
+    "n_px": 188370
+   },
+   "fabdem_only": {
+    "rmse": 7.579371452331543,
+    "mae": 6.252852916717529,
+    "bias": -5.765692710876465,
+    "corr": 0.9915246473251365,
+    "n_px": 188370
+   },
+   "copernicus_only": {
+    "rmse": 4.856868267059326,
+    "mae": 3.8747737407684326,
+    "bias": 2.8831794261932373,
+    "corr": 0.9941422303413167,
+    "n_px": 188370
+   }
+  },
+  "ndsm_vs_lidar": {
+   "rmse": 8.027495384216309,
+   "mae": 6.729012489318848,
+   "bias": 6.198840141296387,
+   "corr": 0.5637578177419427,
+   "n_px": 183096
+  },
+  "ndsm_zero_baseline": {
+   "rmse": 8.999217987060547,
+   "mae": 7.729518890380859,
+   "bias": -7.729518890380859,
+   "corr": NaN,
+   "n_px": 183096
+  },
+  "frac_px_excluded_bad_lidar_dtm": 0.027998088867654092
+ }
+}

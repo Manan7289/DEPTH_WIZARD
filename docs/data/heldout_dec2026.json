@@ -248,6 +248,68 @@
    },
    "n_tiles": 220,
    "seconds": 270
+  },
+  "v9-base": {
+   "all": {
+    "rmse": 7.583,
+    "mae": 3.521,
+    "bias": -0.785,
+    "n_px": 57670773
+   },
+   "by_height": {
+    "0-2m": {
+     "rmse": 4.03,
+     "mae": 1.455,
+     "bias": 1.236,
+     "n_px": 21587901
+    },
+    "2-5m": {
+     "rmse": 4.999,
+     "mae": 2.697,
+     "bias": 0.738,
+     "n_px": 6899829
+    },
+    "5-10m": {
+     "rmse": 5.006,
+     "mae": 2.863,
+     "bias": -0.256,
+     "n_px": 10965388
+    },
+    "10-20m": {
+     "rmse": 6.304,
+     "mae": 4.145,
+     "bias": -2.116,
+     "n_px": 12279560
+    },
+    "20-40m": {
+     "rmse": 13.321,
+     "mae": 9.581,
+     "bias": -6.92,
+     "n_px": 4612432
+    },
+    "40-infm": {
+     "rmse": 30.23,
+     "mae": 20.06,
+     "bias": -12.334,
+     "n_px": 1325663
+    }
+   },
+   "by_group": {
+    "charlotte": {
+     "rmse": 6.97,
+     "mae": 3.652,
+     "bias": -1.241,
+     "n_px": 28835840
+    },
+    "dallas": {
+     "rmse": 8.149,
+     "mae": 3.391,
+     "bias": -0.329,
+     "n_px": 28834933
+    }
+   },
+   "n_tiles": 220,
+   "seconds": 647
   }
  },
  "linz": {
@@ -522,6 +584,74 @@
    },
    "n_tiles": 357,
    "seconds": 450
+  },
+  "v9-base": {
+   "all": {
+    "rmse": 6.882,
+    "mae": 2.368,
+    "bias": -0.225,
+    "n_px": 93585408
+   },
+   "by_height": {
+    "0-2m": {
+     "rmse": 2.812,
+     "mae": 0.724,
+     "bias": 0.574,
+     "n_px": 53292323
+    },
+    "2-5m": {
+     "rmse": 4.292,
+     "mae": 2.291,
+     "bias": 0.76,
+     "n_px": 10471125
+    },
+    "5-10m": {
+     "rmse": 4.909,
+     "mae": 2.909,
+     "bias": 0.621,
+     "n_px": 11443709
+    },
+    "10-20m": {
+     "rmse": 6.31,
+     "mae": 3.91,
+     "bias": -0.199,
+     "n_px": 10197181
+    },
+    "20-40m": {
+     "rmse": 7.842,
+     "mae": 5.751,
+     "bias": -3.047,
+     "n_px": 6423664
+    },
+    "40-infm": {
+     "rmse": 39.493,
+     "mae": 27.852,
+     "bias": -25.663,
+     "n_px": 1757406
+    }
+   },
+   "by_group": {
+    "AKL": {
+     "rmse": 8.412,
+     "mae": 2.836,
+     "bias": -0.584,
+     "n_px": 57933824
+    },
+    "CHC": {
+     "rmse": 1.696,
+     "mae": 0.798,
+     "bias": -0.253,
+     "n_px": 7340032
+    },
+    "WLG": {
+     "rmse": 3.316,
+     "mae": 1.817,
+     "bias": 0.518,
+     "n_px": 28311552
+    }
+   },
+   "n_tiles": 357,
+   "seconds": 1060
   }
  },
  "naip": {
@@ -748,6 +878,62 @@
    },
    "n_tiles": 267,
    "seconds": 338
+  },
+  "v9-base": {
+   "all": {
+    "rmse": 2.515,
+    "mae": 0.994,
+    "bias": 0.286,
+    "n_px": 69985997
+   },
+   "by_height": {
+    "0-2m": {
+     "rmse": 1.266,
+     "mae": 0.293,
+     "bias": 0.187,
+     "n_px": 53371486
+    },
+    "2-5m": {
+     "rmse": 3.285,
+     "mae": 1.963,
+     "bias": 0.521,
+     "n_px": 6675090
+    },
+    "5-10m": {
+     "rmse": 5.869,
+     "mae": 4.747,
+     "bias": 2.414,
+     "n_px": 4299094
+    },
+    "10-20m": {
+     "rmse": 5.21,
+     "mae": 4.041,
+     "bias": 1.05,
+     "n_px": 2861180
+    },
+    "20-40m": {
+     "rmse": 4.484,
+     "mae": 3.162,
+     "bias": -2.428,
+     "n_px": 2778041
+    },
+    "40-infm": {
+     "rmse": 57.518,
+     "mae": 49.082,
+     "bias": -49.082,
+     "n_px": 1106
+    }
+   },
+   "by_group": {
+    "all": {
+     "rmse": 2.515,
+     "mae": 0.994,
+     "bias": 0.286,
+     "n_px": 69985997
+    }
+   },
+   "n_tiles": 267,
+   "seconds": 793
   }
  },
  "world": {
@@ -974,6 +1160,62 @@
    },
    "n_tiles": 140,
    "seconds": 180
+  },
+  "v9-base": {
+   "all": {
+    "rmse": 4.268,
+    "mae": 1.987,
+    "bias": 0.019,
+    "n_px": 36700160
+   },
+   "by_height": {
+    "0-2m": {
+     "rmse": 2.706,
+     "mae": 0.751,
+     "bias": 0.603,
+     "n_px": 23436796
+    },
+    "2-5m": {
+     "rmse": 4.346,
+     "mae": 2.817,
+     "bias": 0.997,
+     "n_px": 2596267
+    },
+    "5-10m": {
+     "rmse": 4.925,
+     "mae": 3.736,
+     "bias": 0.988,
+     "n_px": 2719790
+    },
+    "10-20m": {
+     "rmse": 4.773,
+     "mae": 3.699,
+     "bias": -0.092,
+     "n_px": 4682307
+    },
+    "20-40m": {
+     "rmse": 8.053,
+     "mae": 5.943,
+     "bias": -5.247,
+     "n_px": 3224706
+    },
+    "40-infm": {
+     "rmse": 40.544,
+     "mae": 33.696,
+     "bias": -33.696,
+     "n_px": 40294
+    }
+   },
+   "by_group": {
+    "all": {
+     "rmse": 4.268,
+     "mae": 1.987,
+     "bias": 0.019,
+     "n_px": 36700160
+    }
+   },
+   "n_tiles": 140,
+   "seconds": 415
   }
  },
  "naip_unseen_by_v3a": {
@@ -1144,7 +1386,15 @@
    },
    "n_tiles": 217,
    "seconds": 256
+  },
+  "v9-base": {
+   "all": {
+    "rmse": 2.513,
+    "mae": 0.974,
+    "bias": 0.406,
+    "n_px": 56882615
+   }
   }
  },
- "notes": "Test splits of the December 2026 Kaggle builds, exported by kaggle/test_export and scored with bench/eval_heldout.py (one view per tile). naip: 50 of 267 tiles come from LiDAR tiles in v3a-base's training set; naip_unseen_by_v3a drops them. world: v5-small trained on an older build with a different split, so its world score may include tiles it trained on. v8-base and v8-small trained on the train splits of these same builds: their linz and world scores are on held-out blocks of regions they saw, while v3a-base never trained on New Zealand or Europe. urban is held out by city for every model."
+ "notes": "Test splits of the December 2026 Kaggle builds, exported by kaggle/test_export and scored with bench/eval_heldout.py (one view per tile). naip: 50 of 267 tiles come from LiDAR tiles in v3a-base's training set; naip_unseen_by_v3a drops them. world: v5-small trained on an older build with a different split, so its world score may include tiles it trained on. v8-base and v8-small trained on the train splits of these same builds: their linz and world scores are on held-out blocks of regions they saw, while v3a-base never trained on New Zealand or Europe. urban is held out by city for every model. v9-base (added 13 Dec 2026) trained on the same builds as v8, so the same in-domain caveat applies to its linz and world scores."
 }

@@ -39,8 +39,14 @@ class Checkpoint:
 REGISTRY: dict[str, Checkpoint] = {
     c.name: c
     for c in (
+        Checkpoint("v9-base", "v9_base.pt", "ea22e473d5d5ec0f6e4c3dcf75aa0b78e343725b80214d6b12e844abbb03e022",
+                   "Base", 195, "GAMUS test RMSE 3.69 m, MAE 1.64 m, r 0.868; best on every held-out tile set",
+                   "CC-BY-NC-4.0 (Depth Anything V2 Base backbone)"),
+        Checkpoint("v8-base", "v8_base.pt", "c719143d8132e5f991ec819c3fb852de71548f0721b6a96db7ee69c5cad0cd4e",
+                   "Base", 195, "GAMUS test RMSE 3.78 m, MAE 1.71 m; best on the US LiDAR benchmark (forest sites)",
+                   "CC-BY-NC-4.0 (Depth Anything V2 Base backbone)"),
         Checkpoint("v3a-base", "v3a_base.pt", "9a9d1918f55669f84feff463364105be8ee989446deab2afd318f72cc93e67d0",
-                   "Base", 195, "GAMUS test RMSE 3.76 m, MAE 1.68 m, r 0.864; best on the US LiDAR benchmark",
+                   "Base", 195, "GAMUS test RMSE 3.76 m, MAE 1.68 m, r 0.864; previous default",
                    "CC-BY-NC-4.0 (Depth Anything V2 Base backbone)"),
         Checkpoint("v5-small", "v5_small.pt", "8953eece795d57b1af3aff1815a1001a860fd554151358d754747bbe7f91f7d5",
                    "Small", 50, "GAMUS test RMSE 3.95 m, MAE 1.77 m, r 0.848; best on rural NAIP and France/Switzerland",
@@ -49,7 +55,7 @@ REGISTRY: dict[str, Checkpoint] = {
                    "Small", 50, "about 4x faster than Base on CPU", "Apache-2.0 (Depth Anything V2 Small backbone)"),
     )
 }
-DEFAULT_MODEL = os.environ.get("DEPTHWIZARD_MODEL", "v3a-base")
+DEFAULT_MODEL = os.environ.get("DEPTHWIZARD_MODEL", "v9-base")
 
 
 class WeightsError(RuntimeError):

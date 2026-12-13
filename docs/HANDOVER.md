@@ -90,12 +90,14 @@ weight auto-download (registry in `depthwizard/weights.py`), and `tall_cap` / `o
 ignored under `strat_sampling` + `charb_curriculum` (why the v7 run equalled v5).
 
 1. **Publish the weights release.** `depthwizard/weights.py` downloads from the GitHub release `weights-v1`; it
-   needs `v3a_base.pt`, `v5_small.pt` and `v3a_small.pt` attached, with the SHA-256 values in the registry.
-2. **Finish and score the v8 runs** (`v8_base` and `v8_small` on `manangarg7`; adds the LINZ New Zealand city set,
-   EMA, tall-pixel weighting). Older results on the downtown, rural and world test sets are not comparable,
-   because those sets were rebuilt. Score every candidate on the same tiles: push `kaggle/test_export`, download
-   its output, then `python bench/eval_heldout.py --data DIR --model v3a-base --model v8-base=PATH/best.pt --out
-   r.json`. Adopt v8 as the default only if it beats `v3a-base` on GAMUS test, these sets and the LiDAR benchmark.
+   needs `v9_base.pt` (the default), `v8_base.pt`, `v3a_base.pt`, `v5_small.pt` and `v3a_small.pt` attached, with
+   the SHA-256 values in the registry. Until then a fresh clone needs the files copied into `weights/`.
+2. **Find the two-GPU host-RAM leak.** With `multi_gpu` on, available RAM falls about 1.8 GB per epoch on a
+   Kaggle T4 x2 machine while the process's resident memory barely grows, so look at CUDA/driver or pinned host
+   memory, not the Python heap. `R["mem"]` in `results.json` logs RAM every 250 steps, and the run falls back
+   to one GPU below 3 GB available (v9 did so in epoch 5 and finished). Scoring: v9 was adopted by the rule
+   "beat the current default on GAMUS test, the held-out sets and the LiDAR benchmark"; apply the same rule
+   (with `bench/eval_heldout.py --resume` and `bench/evaluate.py`) to any later run.
 3. **Run `v5-small` on the LiDAR benchmark** (`kaggle/bench_run`); it has only been scored on test tiles.
 4. **Multi-scale inference made things slightly worse** on 16 GAMUS test tiles (RMSE 5.44 → 5.47 m with
    `v3a-base`, 3× the time; `docs/data/inference_options.json`). It stays off; the LiDAR benchmark has not been run.

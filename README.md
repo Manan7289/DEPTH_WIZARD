@@ -67,13 +67,17 @@ Each run writes `dsm.tif`, `ndsm.tif`, `dtm.tif`, `conf.tif` (uncertainty, ± m)
 
 | Name | Backbone | Size | GAMUS test RMSE / MAE / r | US LiDAR benchmark, mean RMSE | Licence of the weights |
 |---|---|---|---|---|---|
-| `v3a-base` (default) | Depth Anything V2 Base | 195 MB | 3.76 m / 1.68 m / 0.864 | 14.53 m | CC-BY-NC-4.0 |
+| `v9-base` (default) | Depth Anything V2 Base | 195 MB | 3.69 m / 1.64 m / 0.868 | 12.01 m | CC-BY-NC-4.0 |
+| `v8-base` | Depth Anything V2 Base | 195 MB | 3.78 m / 1.71 m | 11.82 m | CC-BY-NC-4.0 |
+| `v3a-base` | Depth Anything V2 Base | 195 MB | 3.76 m / 1.68 m / 0.864 | 12.61 m | CC-BY-NC-4.0 |
 | `v5-small` | Depth Anything V2 Small | 50 MB | 3.95 m / 1.77 m / 0.848 | not run | Apache-2.0 |
-| `v3a-small` | Depth Anything V2 Small | 50 MB | 4.06 m / 1.89 m / 0.838 | 15.48 m | Apache-2.0 |
+| `v3a-small` | Depth Anything V2 Small | 50 MB | 4.06 m / 1.89 m / 0.838 | not run | Apache-2.0 |
 
 GAMUS numbers are pooled over all 2,861 test tiles. The benchmark is the full pipeline (terrain + model) against
-USGS 3DEP LiDAR at 8 sites outside every training set; on the same sites Copernicus GLO-30 alone scores 17.70 m
-and FABDEM alone 21.45 m. Small models run about 4× faster on CPU.
+USGS 3DEP LiDAR at 10 sites at least 74 km from any training data, run in December 2026; on the same sites
+Copernicus GLO-30 alone scores 15.98 m and FABDEM alone 19.08 m. `v9-base` is the best model on every held-out
+tile set (see `docs/MODEL_CARD.md`); `v8-base` is slightly better on the LiDAR benchmark, mostly at its two
+forest sites. Small models run about 4× faster on CPU.
 
 Pick a model with `--weights NAME`, `DEPTHWIZARD_MODEL=NAME`, or a path to any `.pt` / `.onnx` file. A
 comma-separated list (`--weights v3a-base,v3a-small`) averages the models. Registered checkpoints are looked up in
@@ -104,7 +108,7 @@ Jobs run one at a time on a background worker. Bad file types get 415, oversized
 
 | Variable | Default | Effect |
 |---|---|---|
-| `DEPTHWIZARD_MODEL` | `v3a-base` | default registered checkpoint |
+| `DEPTHWIZARD_MODEL` | `v9-base` | default registered checkpoint |
 | `DEPTHWIZARD_WEIGHTS` | | checkpoint name(s) or path(s); overrides the model |
 | `DEPTHWIZARD_DEVICE` | `cuda` if available | `cpu` or `cuda` |
 | `DEPTHWIZARD_THREADS` | 4 | CPU threads for inference |

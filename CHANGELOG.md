@@ -26,7 +26,13 @@
   during its fifth epoch, after an hour without progress. A full two-GPU run has therefore not completed yet. The
   script now builds the DataParallel wrapper once and only for training, caps glibc's malloc arenas at 2, loads
   the extra test sets only after training, logs host RAM (`R["mem"]`) every 250 steps, and falls back to one GPU
-  if available RAM drops below 3 GB (`R["gpu_fallback"]`).
+  if available RAM drops below 3 GB (`R["gpu_fallback"]`). In the second v9 run the leak was still there:
+  available RAM fell from 8.2 to 2.8 GB over the first four epochs on two GPUs (about 1.8 GB per epoch), the
+  fallback switched to one GPU early in epoch 5, and RAM then stayed flat at 2.6-2.8 GB for the remaining nine
+  epochs. The run completed in 323 min. Two GPUs are therefore only useful for the first few epochs on a
+  Kaggle T4 x2 machine until the leak is found. The process's own resident memory grew only from 26.1 to
+  27.1 GB over those four epochs while available RAM fell by 5.4 GB, so most of the loss is outside the Python
+  heap (likely CUDA driver or pinned host memory for the second GPU); the malloc arena cap does not address it.
 - Training: EMA of weights (`ema`), tall-pixel weighting for the Charbonnier loss (`charb_tall_cap`), a `seed`
   option, and training data loaded into one preallocated array; repeated concatenation briefly held two copies.
 - `kaggle/set_owner.py` to point every kernel at one Kaggle account.
@@ -34,7 +40,9 @@
 - Tests for the API, the weight registry, kernel generation and ONNX export; `docs/MODEL_CARD.md`.
 
 ### Changed
-- The default model is `v3a-base`, the best measured on GAMUS test and the LiDAR benchmark.
+- The default model is `v9-base`: it beats the previous default `v3a-base` on GAMUS test (RMSE 3.69 vs 3.76 m),
+  every held-out tile set except unseen rural tiles (level: MAE 0.97 m for both) and the 10-site LiDAR benchmark
+  (12.01 vs 12.61 m). `v8-base` is also registered; it scores 11.82 m on that benchmark.
 - The working grid is capped at 36 megapixels (`DEPTHWIZARD_MAX_PIXELS`); larger scenes are processed at a
   coarser pixel size instead of through a temporary memory-mapped file.
 - `report.json` records the package version and the model used.

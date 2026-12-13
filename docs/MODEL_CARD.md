@@ -38,6 +38,7 @@ All on data the model never trained on or was selected on. Source files: `docs/d
 
 | Model | RMSE | MAE | Bias | Corr |
 |---|---|---|---|---|
+| `v9-base` (default) | 3.69 | 1.64 | +0.10 | 0.868 |
 | `v3a-base` | 3.76 | 1.68 | −0.38 | 0.864 |
 | `v5-small` | 3.95 | 1.77 | −0.25 | 0.848 |
 | `v3a-small` | 4.06 | 1.89 | −0.31 | 0.838 |
@@ -51,6 +52,7 @@ All on data the model never trained on or was selected on. Source files: `docs/d
 |---|---|---|---|---|---|---|
 | `v3a-base` | 0.54 / +0.32 | 2.25 / +0.07 | 2.17 / −0.69 | 4.19 / −2.16 | 5.96 / −4.73 | 23.99 / −22.36 |
 | `v8-base` | 0.73 / +0.54 | 2.47 / +0.82 | 2.11 / +0.02 | 3.84 / −0.68 | 4.68 / −2.95 | 22.55 / −20.87 |
+| `v9-base` | 0.69 / +0.51 | 2.39 / +0.74 | 2.03 / +0.00 | 3.60 / −0.84 | 4.87 / −3.39 | 22.41 / −20.76 |
 
 **Held-out regions outside GAMUS** (RMSE / MAE / corr, metres). The two model generations were scored on
 different builds of these test sets, so compare rows within one generation only:
@@ -74,20 +76,47 @@ in `docs/data/heldout_dec2026.json`). Every model here is scored on the same til
 | `v5-small` | 8.66 / 3.99 | 8.06 / 3.13 | 2.66 / 1.08 | 4.47 / 2.09 \* |
 | `v8-base` | 7.64 / 3.62 | 6.94 † / 2.47 | 2.69 / 1.08 | 4.38 † / 2.04 |
 | `v8-small` | 8.27 / 3.93 | 7.59 † / 2.69 | 2.91 / 1.18 | 4.65 † / 2.22 |
+| `v9-base` (default) | **7.58 / 3.52** | **6.88 † / 2.37** | 2.52 / **0.99** | **4.27 † / 1.99** |
 
 Downtown test cities are Dallas and Charlotte, held out by city for every model; this is the fairest column for
 new cities. On the 217 rural tiles whose LiDAR `v3a-base` never trained on: `v3a-base` 2.43 / 0.97, `v8-base`
-2.72 / 1.08, `v8-small` 2.95 / 1.18. \* `v5-small` trained on an older France + Switzerland build with a
+2.72 / 1.08, `v8-small` 2.95 / 1.18, `v9-base` 2.51 / 0.97. \* `v5-small` trained on an older France + Switzerland build with a
 different split, so this score may include tiles it trained on. † v8 trained on other blocks of the same New
-Zealand cities and of France + Switzerland; `v3a-base` never saw either country, so part of v8's gain there is
+Zealand cities and of France + Switzerland, and so did v9; `v3a-base` never saw either country, so part of v8's gain there is
 in-domain data rather than better generalisation.
 
 Every model puts tall buildings too low. Above 40 m in the downtowns, `v3a-base` is on average 18.6 m low
 (MAE 22.4 m) and `v8-base` 11.6 m low (MAE 19.6 m); between 20 and 40 m, 9.5 m and 6.7 m low. v8's tall-pixel
 weighting pays for this lower down: on rural tiles its 5–10 m and 10–20 m features come out 3.2 m and 1.8 m too
-high, against 2.2 m and −0.1 m for `v3a-base`.
+high, against 2.2 m and −0.1 m for `v3a-base`. `v9-base` caps that weighting lower (`charb_tall_cap` 1.5) and
+trains 14 epochs: 2.4 m and 1.1 m too high on rural tiles, while above 40 m downtown it stays close to v8
+(12.3 m low, MAE 20.1 m).
 
-**Full pipeline vs USGS 3DEP LiDAR**, 8 US sites outside every training set, absolute DSM RMSE in metres:
+**Blending, calibration and image preprocessing** were measured and not adopted. A per-height blend of
+`v3a-base` and `v8-base` and monotone height calibration curves, fitted on validation tiles, did not beat
+`v8-base` alone on mean test MAE across the five sets (2.19 and 2.21 m vs 2.18 m; `docs/data/postprocess_fit_v3a_v8.json`).
+Contrast stretch, grey-world white balance, luminance stretch, unsharp masking and light smoothing all scored
+worse than no preprocessing on validation tiles (mean MAE 1.83–1.90 m vs 1.81 m;
+`docs/data/preprocessing_screen_dec2026.json`).
+
+**Full pipeline vs USGS 3DEP LiDAR, December 2026**: 10 US sites at least 74 km from any training data, app
+default settings (4 views), absolute DSM RMSE in metres after datum alignment. Results in
+`docs/data/bench_dec2026_*.json`:
+
+| Method | mean | urban (3) | hilly (2) | forest (2) | sparse (3) |
+|---|---|---|---|---|---|
+| `v8-base` + FABDEM | **11.82** | **21.68** | **4.85** | **10.87** | **7.26** |
+| `v9-base` + FABDEM | 12.01 | 21.89 | 4.86 | 11.49 | **7.26** |
+| `v3a-base` + FABDEM | 12.61 | 22.71 | 4.94 | 12.86 | 7.45 |
+| Copernicus GLO-30 alone | 15.98 | 38.24 | 5.30 | 7.83 | 6.28 |
+| FABDEM alone | 19.08 | 39.86 | 7.61 | 17.48 | 7.03 |
+
+`v8-base` leads `v9-base` at 6 of the 10 sites, mostly the two forest sites (Smoky Mountains 11.78 vs 12.54 m,
+Vermont 9.96 vs 10.44 m). All three models score 14.2 m at Nebraska, as do the terrain models alone, which
+points to a problem with that site rather than the models. On forest and farmland, Copernicus alone is still
+better than any model.
+
+Earlier benchmark, 8 sites (October 2026 build), same metric:
 
 | Method | mean | urban | hilly | forest | sparse |
 |---|---|---|---|---|---|
