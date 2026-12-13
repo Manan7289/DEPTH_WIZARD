@@ -6,7 +6,7 @@ CFG = dict(name="small_main", model="Small", epochs=14, bs=8, accum=1, lr_enc=5e
            n_tta_eval=800, zeroshot_baseline=True, smoke=False,
            in_size=518, tall_cap=3.0, oversample_tall=0.0, extra_naip=False,
            extras="", strat_sampling=False, loss_mode="l1", exclude_cities="tampa",
-           charb_tall_cap=0.0, ema=0.0, seed=0, multi_gpu=True)
+           charb_tall_cap=0.0, ema=0.0, seed=0, multi_gpu=True, init_from="")
 # exclude_cities: extra-dataset tiles from these cities are dropped (tampa: 2007 LiDAR in vertical feet, labels 3.3x
 #   too tall; current naip_urban builds no longer include it, the default only protects older builds)
 # extras: comma list of extra datasets mounted under /kaggle/input, each <name>_meta.json + <name>_rgb.npy + <name>_agl.npy
@@ -16,6 +16,8 @@ CFG = dict(name="small_main", model="Small", epochs=14, bs=8, accum=1, lr_enc=5e
 # charb_tall_cap: in charb_curriculum, weight the Charbonnier term by 1 + clamp(h / 10 m, 0, cap). 0 = off (v3a..v7
 #   behaviour; tall_weight/tall_cap only ever applied to loss_mode "l1", which is why v7 reproduced v5 exactly).
 # ema: exponential moving average of the weights (e.g. 0.999); the EMA copy is validated, selected and saved. 0 = off.
+# init_from: slug of an earlier training kernel (e.g. "depthwizard-train-v9-base") whose best.pt is mounted as input;
+#   training starts from those weights, with the loss curriculum already finished (pure Charbonnier from step 0).
 # multi_gpu: with 2+ GPUs (Kaggle "T4 x2") split every batch across them with DataParallel. Gradient accumulation is
 #   traded for the extra GPUs where it divides evenly (bs=4 accum=2 runs as bs=8 accum=1), so bs x accum is unchanged.
 #@CFG@
@@ -256,6 +258,22 @@ opt = torch.optim.AdamW([{"params": enc, "lr": CFG["lr_enc"]}, {"params": dec, "
 steps_per_ep = len(Xtr) // (CFG["bs"] * CFG["accum"]); total = steps_per_ep * CFG["epochs"]; warm = min(300, total // 10)
 sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1, (s + 1) / warm) * 0.5 * (1 + math.cos(math.pi * min(1, s / total))))
 scaler = torch.amp.GradScaler("cuda")
+RENAMES = (("attention.attention.query.", "attention.q_proj."), ("attention.attention.key.", "attention.k_proj."),
+           ("attention.attention.value.", "attention.v_proj."), ("attention.output.dense.", "attention.o_proj."))
+def match_keys(sd, expected):  # copy of depthwizard.model._match_keys: transformers versions name DINOv2 attention differently
+    out = {}
+    for k, v in sd.items():
+        for a, b in RENAMES:
+            for o, n in ((a, b), (b, a)):
+                if k not in expected and o in k and k.replace(o, n) in expected: k = k.replace(o, n)
+        out[k] = v
+    return out
+if CFG["init_from"]:  # warm start from an earlier run's best checkpoint
+    ck = glob.glob(f"/kaggle/input/**/{CFG['init_from']}/best.pt", recursive=True)[0]
+    sd = torch.load(ck, map_location="cpu")["state_dict"]
+    model.load_state_dict(match_keys({k: v.float() for k, v in sd.items()}, set(model.state_dict())))
+    STEP[0] = int(0.3 * total) + 1  # curriculum weight t = 1: the start model is already metric
+    R["init_from"] = ck; log("initialised from", ck)
 
 va_sub = np.random.RandomState(1).choice(len(Xva), min(300, len(Xva)), replace=False)
 SAMPLE_P = None

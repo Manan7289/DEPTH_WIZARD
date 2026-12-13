@@ -70,6 +70,20 @@ CITIES = {  # downtown centres with USGS 3DEP coverage on Planetary Computer (re
 # Removed: tampa (2007 survey in vertical feet; near sea level the FABDEM ratio test cannot detect it) and san_diego
 # (DSM and DTM products disagree by hundreds of metres).
 SPLIT = {"dallas": "test", "charlotte": "test", "nashville": "val", "st_louis": "val"}
+# URBAN_EXTRA=1 builds the separate "urban2" set instead: more downtowns, training only, so the urban val/test cities
+# above and their tiles are untouched. Probed 2026-12-13: each has 3DEP DSM/DTM/HAG on Planetary Computer and is
+# > 74 km from every benchmark site (Knoxville, San Antonio and San Jose were left out for that reason). Most
+# large-skyline cities (Chicago, Seattle, Atlanta, Miami, Los Angeles, Minneapolis) have no 3DEP LiDAR there.
+EXTRA_CITIES = {
+    "louisville": (-85.758, 38.253), "sacramento": (-121.494, 38.576), "richmond": (-77.436, 37.541), "tulsa": (-95.992, 36.154),
+    "hartford": (-72.683, 41.764), "little_rock": (-92.290, 34.746), "baton_rouge": (-91.187, 30.451), "mobile": (-88.043, 30.692),
+    "honolulu": (-157.861, 21.307), "toledo": (-83.537, 41.654), "albany": (-73.754, 42.652), "albuquerque": (-106.651, 35.085),
+    "grand_rapids": (-85.668, 42.963), "syracuse": (-76.150, 43.048), "jackson": (-90.185, 32.299), "shreveport": (-93.750, 32.513),
+    "tucson": (-110.969, 32.222)}
+EXTRA = os.environ.get("URBAN_EXTRA") == "1"
+PREFIX = "urban2" if EXTRA else "urban"
+if EXTRA:
+    CITIES, SPLIT = EXTRA_CITIES, {}
 PER_CITY = int(os.environ.get("URBAN_TILES", 110)); RADIUS_DEG = 0.02  # ~2.2 km around the centre
 if os.environ.get("URBAN_CITIES"):  # local smoke tests: a subset of cities
     CITIES = {k: v for k, v in CITIES.items() if k in os.environ["URBAN_CITIES"].split(",")}
@@ -113,7 +127,10 @@ def city_tiles(name):
     try:
         while len(out) < PER_CITY and tries < PER_CITY * 10:
             tries += 1
-            px, py = rng.uniform(box[0], box[2]), rng.uniform(box[1], box[3])
+            if EXTRA:  # concentrate on the tall core: normal around the centre (sd = half the radius), clipped to the box
+                px = min(max(rng.gauss(cx, RADIUS_DEG / 2), box[0]), box[2]); py = min(max(rng.gauss(cy, RADIUS_DEG / 2), box[1]), box[3])
+            else:
+                px, py = rng.uniform(box[0], box[2]), rng.uniform(box[1], box[3])
             f = next((f for f in items if f["bbox"][0] < px < f["bbox"][2] and f["bbox"][1] < py < f["bbox"][3]), None)
             if f is None:
                 _bump(reasons, "no lidar"); continue
@@ -195,8 +212,8 @@ with ThreadPoolExecutor(8) as ex:
         for k, v in reasons.items(): rej[k] = rej.get(k, 0) + v
         log(f"{name}: {len(out)} tiles, p99 heights {[round(t[2]['p99']) for t in out][:8]}, rejected {reasons}")
 n = len(tiles)
-X = np.lib.format.open_memmap(f"{OUT}/urban_rgb.npy", "w+", np.uint8, (n, S, S, 3))
-Y = np.lib.format.open_memmap(f"{OUT}/urban_agl.npy", "w+", np.float16, (n, S, S))
+X = np.lib.format.open_memmap(f"{OUT}/{PREFIX}_rgb.npy", "w+", np.uint8, (n, S, S, 3))
+Y = np.lib.format.open_memmap(f"{OUT}/{PREFIX}_agl.npy", "w+", np.float16, (n, S, S))
 for i, (a, b, _) in enumerate(tiles):
     X[i] = a; Y[i] = np.clip(b, -5, 450)
 X.flush(); Y.flush()
@@ -204,7 +221,7 @@ split = [SPLIT.get(t[2]["city"], "train") for t in tiles]
 agl = np.asarray(Y, np.float32)
 json.dump(dict(n=n, gsd=GSD, size=S, split=split, tiles=[t[2] for t in tiles], rejected=rej,
                frac_px_over_40m=float((agl > 40).mean()), frac_px_over_100m=float((agl > 100).mean()),
-               runtime_min=(time.time() - T0) / 60), open(f"{OUT}/urban_meta.json", "w"), indent=1)
+               runtime_min=(time.time() - T0) / 60), open(f"{OUT}/{PREFIX}_meta.json", "w"), indent=1)
 import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 order = np.argsort([-t[2]["p99"] for t in tiles])[:8]
 fig, ax = plt.subplots(4, 4, figsize=(16, 16))
@@ -213,5 +230,5 @@ for k, i in enumerate(order):
     ax[r, 2 * c].imshow(X[i]); ax[r, 2 * c].set_title(tiles[i][2]["city"])
     im = ax[r, 2 * c + 1].imshow(agl[i], vmin=0, vmax=150); ax[r, 2 * c + 1].set_title(f"nDSM p99 {tiles[i][2]['p99']:.0f} m")
 for a_ in ax.ravel(): a_.axis("off")
-plt.tight_layout(); plt.savefig(f"{OUT}/urban_montage.png", dpi=50)
+plt.tight_layout(); plt.savefig(f"{OUT}/{PREFIX}_montage.png", dpi=50)
 log("DONE", n, "tiles; >40 m px:", float((agl > 40).mean()))

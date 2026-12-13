@@ -19,6 +19,13 @@
   (1,566 train, 159 val, 357 test); 218 val/test windows that overlapped another split were dropped.
 - `kaggle/test_export` and `bench/eval_heldout.py`: copy the held-out test splits off Kaggle and score any
   checkpoint on them through the app's own inference code.
+- Two more training sets aimed at tall buildings, which every model underestimates: `urban2` (17 more US downtowns
+  with 3DEP LiDAR, sampled around each centre, training only; `kaggle/naip_urban2`) and `frcity` (French city
+  cores and business districts such as La Défense, Paris, Lyon and Marseille from IGN LiDAR HD, using the `world`
+  set's 10 km blocks so no tile neighbours a `world` test tile; `kaggle/frcity_prep`). The existing sets and
+  their test splits are unchanged. Most large-skyline US cities (Chicago, Seattle, Atlanta, Miami, Los Angeles,
+  Minneapolis) have no 3DEP LiDAR on Planetary Computer.
+- Training can start from an earlier run's checkpoint (`init_from`, with the loss curriculum skipped).
 - Training uses every visible GPU (`multi_gpu`, on by default): each batch is split across them with DataParallel,
   and gradient accumulation is traded for the extra GPUs where it divides evenly (`bs=4 accum=2` runs as
   `bs=8 accum=1` on two), so the effective batch is unchanged. The v8 runs started before this change.

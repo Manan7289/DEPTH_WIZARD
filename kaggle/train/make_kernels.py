@@ -20,7 +20,8 @@ args = [a for i, a in enumerate(args) if a != "--self-prep" and a != "--owner" a
 name, overrides = args[0], dict(a.split("=", 1) for a in args[1:])
 # data kernels live on the same account that runs the training kernel (private outputs can't be shared)
 SRC = {"naip": f"{owner}/depthwizard-naip-prep", "urban": f"{owner}/depthwizard-naip-urban", "sat": f"{owner}/depthwizard-sat-prep",
-       "world": f"{owner}/depthwizard-world-prep", "linz": f"{owner}/depthwizard-linz-prep"}
+       "world": f"{owner}/depthwizard-world-prep", "linz": f"{owner}/depthwizard-linz-prep",
+       "urban2": f"{owner}/depthwizard-naip-urban2", "frcity": f"{owner}/depthwizard-frcity-prep"}
 overrides = {k: as_literal(v) for k, v in overrides.items()}
 compile("CFG.update(" + ", ".join(f"{k}={v}" for k, v in overrides.items()) + ")", "<cfg>", "exec")  # fail here, not on Kaggle
 src = open(os.path.join(os.path.dirname(__file__), "train.py")).read()
@@ -39,5 +40,6 @@ json.dump({"id": f"{owner}/{slug}", "title": slug, "code_file": "train.py", "lan
            "is_private": True, "enable_gpu": True, "enable_internet": True, "dataset_sources": [], "competition_sources": [],
            "kernel_sources": ([] if self_prep else [f"{owner}/depthwizard-gamus-prep"])
                              + ([f"{owner}/depthwizard-naip-prep"] if overrides.get("extra_naip") == "True" else [])
-                             + [SRC[e] for e in overrides.get("extras", "").strip("'\"").split(",") if e in SRC]}, open(os.path.join(d, "kernel-metadata.json"), "w"), indent=1)
+                             + [SRC[e] for e in overrides.get("extras", "").strip("'\"").split(",") if e in SRC]
+                             + ([f"{owner}/" + overrides["init_from"].strip("'\"")] if overrides.get("init_from") else [])}, open(os.path.join(d, "kernel-metadata.json"), "w"), indent=1)
 print(d, "|", line)

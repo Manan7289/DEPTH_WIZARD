@@ -1,0 +1,13 @@
+{
+ "id": "manangarg7/depthwizard-naip-urban2",
+ "title": "depthwizard-naip-urban2",
+ "code_file": "naip_urban2.py",
+ "language": "python",
+ "kernel_type": "script",
+ "is_private": true,
+ "enable_gpu": false,
+ "enable_internet": true,
+ "dataset_sources": [],
+ "competition_sources": [],
+ "kernel_sources": []
+}
