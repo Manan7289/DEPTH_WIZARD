@@ -1,5 +1,41 @@
 # Changelog
 
+## 2.1.0 (December 2026)
+
+### Changed
+- The default model is `v12-base`. It is `v10-base` trained further with the network input doubled to 1036 px,
+  and it is the most accurate model on every held-out test set (MAE, one view per tile; `v9-base` in brackets):
+  GAMUS 1.54 (1.64), US rural/forest 0.93 (0.99), France + Switzerland 1.89 (1.99), New Zealand 2.20 (2.37),
+  US downtowns 3.32 (3.52) m. It runs about 2.4× slower than `v10-base` on CPU. It has not been run on the LiDAR
+  benchmark yet.
+- Weights now download from the `weights-v2` release, which holds every registered checkpoint.
+- The LiDAR benchmark uses the NAIP photo closest in year to each site's LiDAR instead of the newest one
+  (`bench/rematch_naip.py`, run by `bench/fetch_all.py` after each fetch). Year gaps fell from 3–13 to 0–2.
+  The mean score barely moved and moved up (`v10-base` 11.76 → 12.51 m, `v9-base` 12.01 → 12.68 m): two sites
+  improved a lot and four got worse, so the old date gaps were not the main source of error.
+
+### Added
+- `v10-base` (`v9-base` plus the `urban2` and `frcity` training sets; beats `v9-base` on every test set and on
+  the LiDAR benchmark at the normal 518 px input) and `v12-base` in the registry.
+- `bench/eval_heldout.py` reports `area_mae`, which counts each 5.3 m ground cell once however many test tiles
+  cover it. The New Zealand test windows overlap (357 tiles cover 19.0 of 40.8 km² sampled), so the pixel MAE
+  counted Auckland's CBD about six times over: `v12-base` scores 2.20 m by pixel and 1.35 m by area there. The
+  other sets barely change (US downtowns 3.45 → 3.51 m for `v10-base`). `--from-preds` rescores saved predictions
+  without running the model.
+- `bench/edge_vs_interior.py` splits held-out error into pixels next to a height step and interior pixels.
+- Training options: `strat_share` (height-class sampling shares), `select_on="tall"` (keep the epoch with the
+  lowest error on pixels of 20 m and up), `save_every_epoch`, and `grad_ckpt` (gradient checkpointing, so a
+  1036 px input fits on a T4). Prediction batch size scales with the input size.
+
+### Tried and not adopted
+- A tall-building specialist (`v11_tall`, sampling mostly tall tiles and selected on tall-pixel error) to pair
+  with a general model. It was worse than `v10-base` on all five test sets and only slightly better on 20–40 m
+  pixels, so no blend was built.
+- Coarse elevation (Copernicus minus FABDEM), OpenStreetMap building heights and GlobalBuildingAtlas LoD1 heights
+  as extra information for downtowns, checked offline against `v10-base`'s errors. None helped: the coarse
+  elevation residual had zero correlation with the downtown error, and the OSM and GlobalBuildingAtlas heights
+  were less accurate than the model on the pixels they cover.
+
 ## 2.0.0 (December 2026)
 
 ### Added

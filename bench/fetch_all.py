@@ -11,5 +11,7 @@ for line in open(os.path.join(here, "sites.txt")):
         r = subprocess.run([sys.executable, os.path.join(here, "fetch_site.py"), "--name", name, "--terrain", terrain, "--bbox", *bbox],
                            capture_output=True, text=True, timeout=900)
         print(name, "ok" if r.returncode == 0 else "FAILED: " + (r.stderr or r.stdout).strip().splitlines()[-1][:200], flush=True)
+        if r.returncode == 0:  # fetch_site takes the newest photo and newest LiDAR separately: swap in the photo closest to the LiDAR year
+            subprocess.run([sys.executable, os.path.join(here, "rematch_naip.py"), "--sites", name], timeout=900)
     except subprocess.TimeoutExpired:
         print(name, "TIMEOUT", flush=True)

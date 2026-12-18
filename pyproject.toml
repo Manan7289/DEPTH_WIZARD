@@ -1,6 +1,6 @@
 [project]
 name = "depthwizard"
-version = "2.0.0"
+version = "2.1.0"
 description = "Single-view satellite/aerial image -> metric DSM -> interactive 3D digital twin (SIH 2026 PS SIH26175)"
 readme = "README.md"
 requires-python = ">=3.10"

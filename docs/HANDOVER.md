@@ -89,9 +89,12 @@ extras loader (used by `v5-small`), the v4 retrain (run as `v5-small`, measured 
 weight auto-download (registry in `depthwizard/weights.py`), and `tall_cap` / `oversample_tall` being silently
 ignored under `strat_sampling` + `charb_curriculum` (why the v7 run equalled v5).
 
-1. **Weights release is published** (`weights-v1`, 13 Dec 2026): `v9_base.pt`, `v8_base.pt`, `v3a_base.pt`,
-   `v5_small.pt`, `v3a_small.pt`. A new checkpoint needs a registry entry with its SHA-256 and the file
-   attached to a release; bump the tag and `RELEASE_URL` rather than replacing assets in `weights-v1`.
+1. **Weights release is published** (`weights-v2`, 18 Dec 2026): `v12_base.pt` (default), `v10_base.pt`,
+   `v9_base.pt`, `v8_base.pt`, `v3a_base.pt`, `v5_small.pt`, `v3a_small.pt`. `weights-v1` (13 Dec 2026) is
+   kept for older checkouts. A new checkpoint needs a registry entry with its SHA-256 and the file attached to a
+   release; bump the tag and `RELEASE_URL` rather than replacing assets in an existing release.
+   **US downtowns are the one test set above the project's 2 m MAE target** (`v12-base` 3.32 m). Measure with
+   `area_mae` from `bench/eval_heldout.py`, which counts each piece of ground once, on all five test sets.
 2. **Find the two-GPU host-RAM leak.** With `multi_gpu` on, available RAM falls about 1.8 GB per epoch on a
    Kaggle T4 x2 machine while the process's resident memory barely grows, so look at CUDA/driver or pinned host
    memory, not the Python heap. `R["mem"]` in `results.json` logs RAM every 250 steps, and the run falls back

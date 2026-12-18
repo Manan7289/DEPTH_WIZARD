@@ -6,7 +6,8 @@ CFG = dict(name="small_main", model="Small", epochs=14, bs=8, accum=1, lr_enc=5e
            n_tta_eval=800, zeroshot_baseline=True, smoke=False,
            in_size=518, tall_cap=3.0, oversample_tall=0.0, extra_naip=False,
            extras="", strat_sampling=False, loss_mode="l1", exclude_cities="tampa",
-           charb_tall_cap=0.0, ema=0.0, seed=0, multi_gpu=True, init_from="")
+           charb_tall_cap=0.0, ema=0.0, seed=0, multi_gpu=True, init_from="",
+           strat_share=None, select_on="rmse", save_every_epoch=False, grad_ckpt=False)
 # exclude_cities: extra-dataset tiles from these cities are dropped (tampa: 2007 LiDAR in vertical feet, labels 3.3x
 #   too tall; current naip_urban builds no longer include it, the default only protects older builds)
 # extras: comma list of extra datasets mounted under /kaggle/input, each <name>_meta.json + <name>_rgb.npy + <name>_agl.npy
@@ -18,6 +19,12 @@ CFG = dict(name="small_main", model="Small", epochs=14, bs=8, accum=1, lr_enc=5e
 # ema: exponential moving average of the weights (e.g. 0.999); the EMA copy is validated, selected and saved. 0 = off.
 # init_from: slug of an earlier training kernel (e.g. "depthwizard-train-v9-base") whose best.pt is mounted as input;
 #   training starts from those weights, with the loss curriculum already finished (pure Charbonnier from step 0).
+# strat_share: with strat_sampling, the draw share of the 5 height classes (p95 edges 0/2/10/25/50 m); None = the
+#   CHMv2 default [.10,.30,.30,.18,.12]. A tall specialist uses e.g. [.02,.08,.20,.35,.35].
+# select_on: 'rmse' keeps the epoch with the lowest mean val RMSE over domains; 'tall' the lowest mean MAE on val
+#   pixels at least 20 m tall (for a tall-building specialist that is blended with a general model).
+# grad_ckpt: gradient checkpointing (recompute activations in backward) so large in_size (e.g. 1036) fits on a T4.
+# save_every_epoch: also write ep<N>.pt each epoch, so the blend with another model can be fitted per epoch on val.
 # multi_gpu: with 2+ GPUs (Kaggle "T4 x2") split every batch across them with DataParallel. Gradient accumulation is
 #   traded for the extra GPUs where it divides evenly (bs=4 accum=2 runs as bs=8 accum=1), so bs x accum is unchanged.
 #@CFG@
@@ -186,8 +193,9 @@ def loss_fn(p, y):
     return l1 + (CFG["grad_loss"] * grad_loss(p, y, valid) if CFG["grad_loss"] else 0.)
 
 # ---------------- metrics ----------------
-def predict(model, X, bs=16, tta=False):
+def predict(model, X, bs=None, tta=False):
     """X uint8 NHWC numpy. Returns predictions (N,512,512) float32 (and TTA std if tta)."""
+    bs = bs or max(1, 16 * 518 ** 2 // IN ** 2)  # same tokens per batch at any input size
     model.eval(); P, Sd = [], []
     with torch.no_grad(), torch.autocast("cuda", dtype=torch.float16):
         for k in range(0, len(X), bs):
@@ -253,6 +261,8 @@ def breakdown(pred, gt, cls, ids, ch=64):
 
 # ---------------- model ----------------
 model = AutoModelForDepthEstimation.from_pretrained(f"depth-anything/Depth-Anything-V2-{CFG['model']}-hf").to(dev)
+if CFG["grad_ckpt"]:
+    model.gradient_checkpointing_enable(); R["grad_ckpt"] = True
 enc = [p for n, p in model.named_parameters() if "backbone" in n]; dec = [p for n, p in model.named_parameters() if "backbone" not in n]
 opt = torch.optim.AdamW([{"params": enc, "lr": CFG["lr_enc"]}, {"params": dec, "lr": CFG["lr_dec"]}], weight_decay=1e-4)
 steps_per_ep = len(Xtr) // (CFG["bs"] * CFG["accum"]); total = steps_per_ep * CFG["epochs"]; warm = min(300, total // 10)
@@ -280,7 +290,7 @@ SAMPLE_P = None
 if CFG["strat_sampling"]:
     # height-class sampling (CHMv2 recipe): tile class from its 95th-percentile height; fixed share per class
     p95 = np.array([float(np.nanpercentile(y[::4, ::4].astype(np.float32), 95)) for y in Ytr])
-    edges, share = [0, 2, 10, 25, 50, 1e4], np.array([0.10, 0.30, 0.30, 0.18, 0.12])
+    edges, share = [0, 2, 10, 25, 50, 1e4], np.array(CFG["strat_share"] or [0.10, 0.30, 0.30, 0.18, 0.12], dtype=float)
     cls = np.clip(np.searchsorted(edges, p95, side="right") - 1, 0, 4)
     present = np.array([(cls == c).any() for c in range(5)]); share = share * present; share /= share.sum()
     SAMPLE_P = np.array([share[c] / (cls == c).sum() for c in cls]); SAMPLE_P /= SAMPLE_P.sum()
@@ -337,15 +347,24 @@ try:
         M = EMA if EMA is not None else model  # the copy that is validated, selected and shipped
         Pv = predict(M, Xva[va_sub]); gv = Yva[va_sub].astype(np.float32)
         r = dict(ep=ep, train_loss=float(np.mean(L)), minutes=(time.time() - t_ep) / 60, **{f"val_{k}": v for k, v in pooled(Pv, gv).items()})
+        TALL = []  # (sum |err|, count) on val pixels >= 20 m, per domain
+        def tall_err(P_, G_):
+            m_ = np.isfinite(G_) & (G_ >= 20); TALL.append((float(np.abs(P_[m_] - G_[m_]).sum()), int(m_.sum())))
+        tall_err(Pv, gv)
         if EXTRA_VAL:  # select on all domains: mean of GAMUS-val and each extra val RMSE
             doms = [r["val_rmse"]]
             for name, (xv, yv) in EXTRA_VAL.items():
-                rn = pooled(predict(M, xv), yv.astype(np.float32)); r.update({f"{name}val_{k}": v for k, v in rn.items()}); doms.append(rn["rmse"])
+                pe = predict(M, xv); rn = pooled(pe, yv.astype(np.float32)); tall_err(pe, yv.astype(np.float32)); r.update({f"{name}val_{k}": v for k, v in rn.items()}); doms.append(rn["rmse"])
             r["val_rmse_gamus"] = r["val_rmse"]; r["val_rmse"] = float(np.mean(doms))
+        r["val_tall_mae"] = float(np.mean([a / c for a, c in TALL if c > 0])) if any(c for _, c in TALL) else float("nan")
         gc.collect(); r["ram"] = mem(); R["mem"].append(dict(ep=ep, step=-1, **r["ram"]))
         hist.append(r); R["history"] = hist; log(r)
-        if r["val_rmse"] < best[0]:
-            best = (r["val_rmse"], ep); torch.save({"state_dict": {k: v.half() for k, v in M.state_dict().items()},
+        score = r["val_tall_mae"] if CFG["select_on"] == "tall" else r["val_rmse"]
+        if CFG["save_every_epoch"]:
+            torch.save({"state_dict": {k: v.half() for k, v in M.state_dict().items()}, "meta": dict(variant=CFG["model"], epoch=ep)},
+                       f"{OUT}/ep{ep}.pt")
+        if score < best[0]:
+            best = (score, ep); torch.save({"state_dict": {k: v.half() for k, v in M.state_dict().items()},
                         "meta": dict(variant=CFG["model"], in_size=IN, tile=512, gsd_m=0.66, run=CFG["name"], epoch=ep,
                                      val_rmse=r["val_rmse"], ema=CFG["ema"], output="metres above ground (nDSM)",
                                      normalisation=dict(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
@@ -388,7 +407,7 @@ del Pt
 # TTA: accuracy gain and whether the spread predicts error (subset)
 try:
     sub = np.random.RandomState(2).choice(len(Xte), min(CFG["n_tta_eval"], len(Xte)), replace=False)
-    Pm, Ps = predict(model, Xte[sub], bs=8, tta=True); G = Yte[sub]; P1 = predict(model, Xte[sub])
+    Pm, Ps = predict(model, Xte[sub], bs=max(1, 8 * 518 ** 2 // IN ** 2), tta=True); G = Yte[sub]; P1 = predict(model, Xte[sub])
     v = np.isfinite(G); v[:, 1::2] = False; v[:, :, 1::2] = False  # every 4th pixel is plenty for the calibration curve
     err = np.abs(Pm - G)[v]; sd_ = Ps[v]
     qs = np.quantile(sd_, np.linspace(0, 1, 11)); bins = np.clip(np.searchsorted(qs, sd_, side="right") - 1, 0, 9)

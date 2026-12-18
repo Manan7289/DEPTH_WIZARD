@@ -4,7 +4,7 @@ services:
     image: depthwizard:2.0.0
     ports: ["8000:8000"]
     environment:
-      DEPTHWIZARD_MODEL: v3a-base        # or v5-small / v3a-small (Apache-2.0 backbone, ~4x faster on CPU)
+      DEPTHWIZARD_MODEL: v12-base        # or v10-base (~2.4x faster on CPU), v5-small / v3a-small (Apache-2.0 backbone)
       DEPTHWIZARD_THREADS: "4"
       DEPTHWIZARD_MAX_UPLOAD_MB: "2048"
     volumes:

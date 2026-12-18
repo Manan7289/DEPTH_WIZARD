@@ -18,7 +18,7 @@ from typing import Callable
 log = logging.getLogger(__name__)
 
 RELEASE_URL = os.environ.get(
-    "DEPTHWIZARD_RELEASE_URL", "https://github.com/Manan7289/DEPTH_WIZARD/releases/download/weights-v1"
+    "DEPTHWIZARD_RELEASE_URL", "https://github.com/Manan7289/DEPTH_WIZARD/releases/download/weights-v2"
 )
 CACHE_DIR = Path(os.environ.get("DEPTHWIZARD_CACHE", Path.home() / ".cache" / "depthwizard"))
 REPO_WEIGHTS = Path(__file__).resolve().parent.parent / "weights"
@@ -35,18 +35,25 @@ class Checkpoint:
     licence: str
 
 
-# Numbers are the held-out GAMUS test split (2,861 tiles); see docs/MODEL_CARD.md for every test set.
+# Numbers are the held-out GAMUS test split (2,861 tiles), one view per tile; see docs/MODEL_CARD.md for every test set.
 REGISTRY: dict[str, Checkpoint] = {
     c.name: c
     for c in (
+        Checkpoint("v12-base", "v12_base.pt", "25791976f7e27710a6d9fe31a0c237b5a2d5c6487b0ec5fb5be77696272b91b2",
+                   "Base", 195, "GAMUS test RMSE 3.54 m, MAE 1.54 m, r 0.880; best on every held-out tile set; "
+                   "runs at 1036 px, about 2.4x slower than v10-base on CPU",
+                   "CC-BY-NC-4.0 (Depth Anything V2 Base backbone)"),
+        Checkpoint("v10-base", "v10_base.pt", "41d0b6db9b96c6c015c3b6396568535bc2c9ff0f31b0bb7eff7ab000f4eccee1",
+                   "Base", 195, "GAMUS test RMSE 3.66 m, MAE 1.64 m, r 0.871; best at the normal 518 px input",
+                   "CC-BY-NC-4.0 (Depth Anything V2 Base backbone)"),
         Checkpoint("v9-base", "v9_base.pt", "ea22e473d5d5ec0f6e4c3dcf75aa0b78e343725b80214d6b12e844abbb03e022",
-                   "Base", 195, "GAMUS test RMSE 3.69 m, MAE 1.64 m, r 0.868; best on every held-out tile set",
+                   "Base", 195, "GAMUS test RMSE 3.69 m, MAE 1.64 m, r 0.868; previous default",
                    "CC-BY-NC-4.0 (Depth Anything V2 Base backbone)"),
         Checkpoint("v8-base", "v8_base.pt", "c719143d8132e5f991ec819c3fb852de71548f0721b6a96db7ee69c5cad0cd4e",
                    "Base", 195, "GAMUS test RMSE 3.78 m, MAE 1.71 m; best on the US LiDAR benchmark (forest sites)",
                    "CC-BY-NC-4.0 (Depth Anything V2 Base backbone)"),
         Checkpoint("v3a-base", "v3a_base.pt", "9a9d1918f55669f84feff463364105be8ee989446deab2afd318f72cc93e67d0",
-                   "Base", 195, "GAMUS test RMSE 3.76 m, MAE 1.68 m, r 0.864; previous default",
+                   "Base", 195, "GAMUS test RMSE 3.76 m, MAE 1.68 m, r 0.864",
                    "CC-BY-NC-4.0 (Depth Anything V2 Base backbone)"),
         Checkpoint("v5-small", "v5_small.pt", "8953eece795d57b1af3aff1815a1001a860fd554151358d754747bbe7f91f7d5",
                    "Small", 50, "GAMUS test RMSE 3.95 m, MAE 1.77 m, r 0.848; best on rural NAIP and France/Switzerland",
@@ -55,7 +62,7 @@ REGISTRY: dict[str, Checkpoint] = {
                    "Small", 50, "about 4x faster than Base on CPU", "Apache-2.0 (Depth Anything V2 Small backbone)"),
     )
 }
-DEFAULT_MODEL = os.environ.get("DEPTHWIZARD_MODEL", "v9-base")
+DEFAULT_MODEL = os.environ.get("DEPTHWIZARD_MODEL", "v12-base")
 
 
 class WeightsError(RuntimeError):
