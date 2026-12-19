@@ -35,6 +35,11 @@
   as extra information for downtowns, checked offline against `v10-base`'s errors. None helped: the coarse
   elevation residual had zero correlation with the downtown error, and the OSM and GlobalBuildingAtlas heights
   were less accurate than the model on the pixels they cover.
+- Edge clean-up after prediction for downtowns. On `v12-base`, 41 % of the downtown error lies within one pixel of a
+  height step of 2 m or more (`bench/edge_vs_interior.py`), so guided filtering on the photo, Gaussian and median
+  smoothing and snapping edge pixels to the local minimum or maximum were tuned on the Nashville and St Louis
+  validation tiles. None lowered the error: the best (a 5 px median) moved validation MAE by 0.003 m. Averaging
+  `v10-base` and `v12-base` was also worse than `v12-base` alone (downtown area MAE 3.40 vs 3.38 m).
 
 ## 2.0.0 (December 2026)
 

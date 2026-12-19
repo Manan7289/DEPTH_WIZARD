@@ -113,7 +113,7 @@ error per 5.3 m ground cell and counts each cell once. This is the number used f
 | Test set | `v9-base` pixel / area | `v10-base` pixel / area | `v12-base` pixel / area |
 |---|---|---|---|
 | New Zealand cities | 2.37 / 1.46 | 2.28 / 1.42 | 2.20 / 1.35 |
-| US downtowns | 3.52 / 3.57 | 3.45 / 3.51 | 3.32 / not measured |
+| US downtowns | 3.52 / 3.57 | 3.45 / 3.51 | 3.32 / 3.38 |
 | US rural/forest | 0.99 / 1.00 | 0.99 / 0.99 | 0.93 / no overlap |
 | France + Switzerland | 1.99 / 1.99 | 1.97 / 1.97 | 1.89 / no overlap |
 
